@@ -15,15 +15,16 @@ def _infer_hits(events: list[Event]) -> list[Event]:
     """Add a hit by side A between two bounces A then B (A != B) with no hit between them.
 
     The ball cannot cross back without a stroke, so a missing stroke label is filled from bounce
-    evidence only. A serve's own-side bounce also matches, which leaves the verdict unchanged.
+    evidence only. A serve's own-side bounce is skipped: serve, own bounce, far bounce is one shot.
     """
-    out, prev = [], None  # prev = last bounce or hit, nets skipped
+    out, prev, serve_bounce = [], None, False  # prev = last bounce or hit, nets skipped
     for e in events:
-        if (e.kind == "bounce" and prev is not None and prev.kind == "bounce"
+        if (e.kind == "bounce" and prev is not None and prev.kind == "bounce" and not serve_bounce
                 and None not in (e.side, prev.side) and e.side != prev.side):
             out.append(Event((prev.frame + e.frame) // 2, "hit", prev.side, "inferred"))
         out.append(e)
         if e.kind != "net":
+            serve_bounce = e.kind == "bounce" and prev is not None and prev.kind == "serve"
             prev = e
     return out
 

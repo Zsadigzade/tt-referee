@@ -1,4 +1,4 @@
-from tt_referee.judge import rally_winner
+from tt_referee.judge import _infer_hits, rally_winner
 from tt_referee.labels import Event
 
 
@@ -65,10 +65,21 @@ def test_game_2_76289_right_bounce_then_76375_left_bounce_implies_right_hit():
     assert rally_winner(events) == "right"
 
 
-def test_test_6_7455_right_bounce_then_7515_left_bounce_implies_right_hit():
-    events = [Event(7411, "hit", "left"), Event(7438, "net", "right"),
-              Event(7455, "bounce", "right"), Event(7515, "bounce", "left")]
+def test_net_then_opposite_side_bounces_imply_hit_by_first_bounce_side():  # synthetic frames
+    events = [Event(100, "hit", "left"), Event(130, "net", "right"),
+              Event(150, "bounce", "right"), Event(210, "bounce", "left")]
     assert rally_winner(events) == "right"
+
+
+def test_serve_own_side_then_opposite_bounce_infers_no_hit():
+    events = ev(("serve", "right"), ("bounce", "right"), ("bounce", "left"))
+    assert not [e for e in _infer_hits(events) if e.detail == "inferred"]
+    assert rally_winner(events) == "right"
+
+
+def test_bounces_after_the_serve_pair_still_infer_a_hit():
+    events = ev(("serve", "right"), ("bounce", "right"), ("bounce", "left"), ("bounce", "right"))
+    assert [(e.kind, e.side) for e in _infer_hits(events) if e.detail == "inferred"] == [("hit", "left")]
 
 
 def test_unknown_side_in_a_bounce_pair_infers_nothing():

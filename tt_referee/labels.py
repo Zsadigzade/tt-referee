@@ -109,7 +109,8 @@ def load_video(name: str, root: Path = Path("data")) -> list[Rally]:
     rallies, prev_end, prev = [], -1, None
     for end in (e for e in events if e.kind == "ending"):
         if prev and (end.side, end.detail) == (prev.side, prev.detail) and end.frame - prev.frame <= 2:
-            continue  # duplicate label of the same ending (game_2 76387/76388)
+            # duplicate label of the same ending; the <=2-frame window rests on one observed case (game_2 76387/76388)
+            continue
         prev = end
         between = [e for e in events if prev_end < e.frame < end.frame]
         serves = [e for e in between if e.kind == "serve"]

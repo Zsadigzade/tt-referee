@@ -39,14 +39,19 @@ bounces + extended strokes) and compares with the true winner from the ending la
 rallies as wrong. Full output: `reports/oracle.json`.
 
 Before = Task 4 rule (commit 5c93f26). After = Task 5 fixes: duplicate ending labels dropped, and unlabelled
-strokes inferred from bounces (see below). Fixes were checked on train (game_1..5) only; test (test_1..7) is the
-held-out number.
+strokes inferred from bounces (see below). The fix rule was checked on train (game_1..5), but the choice of
+which cause to fix counted all 14 Task 4 errors, test errors included: the missing-stroke cause has only 2 train
+errors and reached the >=3 threshold through test errors. So test_1..7 is **not a clean held-out set** for this rule.
 
 | set | before: rallies | correct | accuracy | after: rallies | correct | accuracy | coverage after |
 |---|---|---|---|---|---|---|---|
 | all 12 videos | 281 | 267 | 95.0% | 280 | 268 | **95.7%** | 100% |
 | train (game_1..5) | 223 | 218 | 97.8% | 222 | 219 | 98.6% | 100% |
-| test (test_1..7), held out | 58 | 49 | 84.5% | 58 | 49 | **84.5%** | 100% |
+| test (test_1..7), not clean held-out | 58 | 49 | 84.5% | 58 | 49 | **84.5%** | 100% |
+
+The gain is small and mostly bookkeeping. Dropping the duplicate ending removes one unjudgeable rally from the
+denominator (267/280 is already 95.4%). The stroke inference adds one train rally (game_2 76088). On test it fixes
+one rally and breaks one, so it shows no test improvement.
 
 Leakage guard: the ending label (its side, kind and frame) is used only as the truth to score against, never to
 decide a winner (its frame only marks where the rally is cut); the fixes use only bounces, strokes and ball positions.
@@ -110,9 +115,12 @@ All 14 Task 4 errors grouped by cause (one error can have two causes):
   rallies.
 - Fix 2 (`fix: judge rules for missing stroke labels`): two bounces in a row on opposite sides with no hit between
   them mean the player on the first bounce's side hit the ball, so the judge adds that hit. This fixes game_2
-  76088 (train) and test_6 7053 (test). It breaks test_6 3028-3935: after the point, the labels show bounces at
-  3647 (left) and 3777 (right) and net events at 3836 and 3916 before `left_out`. That looks like ball movement
-  after the point, which the rule reads as a left return. Not tuned away, since only test shows it.
+  76088 (train) and test_6 7053 (test). It breaks test_6 3028-3935: the labels show bounces at 3647 (left) and
+  3777 (right) and net events at 3836 and 3916 before `left_out` at 3935. This is likely ball movement after the
+  real point, which the rule reads as a left return. Not tuned away, since only test shows it.
+- The rule's accuracy depends on where the rally window is cut. Here the cut is the ending label's frame, so
+  events between the real end of the point and a late ending label become inferred hits. A detector pipeline has
+  no label-placed cut: Task 7 must cut rallies on its own evidence, or report how much this costs.
 - Not used: the extended JSONs' bare `bounce` labels. In 11 videos every one is within 2 frames of a markup bounce,
   so they add nothing. In game_4 none match the markup, and they run to frame 80389 (markup ends at 62999), so they
   would add 246 wrong bounces.
