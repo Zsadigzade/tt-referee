@@ -31,5 +31,5 @@ def rally_winner(events: Sequence[Event]) -> str | None:
             return None
         if got != need:
             return _other(last.side)
-    # too few bounces: ball never reached the opponent's side (out / into the net)
+    # too few bounces: no bounce on the opponent side
     return last.side if len(sides) >= len(want) else _other(last.side)
