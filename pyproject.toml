@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tt-referee"
+version = "0.1.0"
+description = "Rules-based table tennis rally judge, measured on OpenTTGames."
+requires-python = ">=3.13"
+dependencies = [
+    "pillow>=11",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["tt_referee*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
