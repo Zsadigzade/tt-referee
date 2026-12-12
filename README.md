@@ -38,17 +38,26 @@ Downloads go to `data/` (gitignored, resumable: present files are skipped):
 bounces + extended strokes) and compares with the true winner from the ending label. Accuracy counts unjudgeable
 rallies as wrong. Full output: `reports/oracle.json`.
 
-| set | rallies | judged | correct | accuracy | coverage |
-|---|---|---|---|---|---|
-| all 12 videos | 281 | 280 | 267 | **95.0%** | 99.6% |
-| train (game_1..5) | 223 | 222 | 218 | 97.8% | 99.6% |
-| test (test_1..7) | 58 | 58 | 49 | 84.5% | 100% |
+Before = Task 4 rule (commit 5c93f26). After = Task 5 fixes: duplicate ending labels dropped, and unlabelled
+strokes inferred from bounces (see below). Fixes were checked on train (game_1..5) only; test (test_1..7) is the
+held-out number.
+
+| set | before: rallies | correct | accuracy | after: rallies | correct | accuracy | coverage after |
+|---|---|---|---|---|---|---|---|
+| all 12 videos | 281 | 267 | 95.0% | 280 | 268 | **95.7%** | 100% |
+| train (game_1..5) | 223 | 218 | 97.8% | 222 | 219 | 98.6% | 100% |
+| test (test_1..7), held out | 58 | 49 | 84.5% | 58 | 49 | **84.5%** | 100% |
+
+Leakage guard: the ending label (its side, kind and frame) is used only as the truth to score against, never to
+decide a winner (its frame only marks where the rally is cut); the fixes use only bounces, strokes and ball positions.
+
+By ending, after the fixes:
 
 | ending | total | correct |
 |---|---|---|
-| out | 140 | 136 |
+| out | 140 | 135 |
 | net | 83 | 82 |
-| winner | 34 | 28 |
+| winner | 33 | 30 |
 | miss_on_own_side | 10 | 10 |
 | not_hitting_ball | 10 | 7 |
 | double_bounce | 4 | 4 |
@@ -57,7 +66,7 @@ The test markup covers fewer rallies: 19 of 58 test rallies have no bounce event
 those rallies the rule sees no bounce after the last hit and calls the last hitter wrong. That is often right by
 luck, because most rallies end in an error by the last hitter.
 
-Why the rule missed (first 10 errors in `reports/oracle.json`; frames from the label JSONs and ball markup):
+Why the Task 4 rule missed (first 10 of its 14 errors; frames from the label JSONs and ball markup):
 
 1. game_2 76088-76387 (winner, truth right, pred left): the last labelled stroke is left 76230, then bounce right
    76289. Right's return is not labelled, but net 76363 and bounce left 76375 show it. Missing stroke label.
@@ -82,8 +91,33 @@ Why the rule missed (first 10 errors in `reports/oracle.json`; frames from the l
 10. test_4 23376-23494 (out, truth left, pred right): left serve 23376 then left smash 23469. Right's return is
     missing, and there are no bounces before `right_out`.
 
-All 10 are label gaps or label errors, not a rule bug: missing stroke (1, 5, 7, 9, 10), missing bounces (6-10),
+All 10 are label gaps or label errors, not a rule bug as far as the labels show: missing stroke (1, 5, 7, 9, 10), missing bounces (6-10),
 mislabelled side (3, 4) and a duplicate ending (2).
+
+### Task 5: error causes and fixes
+
+All 14 Task 4 errors grouped by cause (one error can have two causes):
+
+| cause | errors | fixed? |
+|---|---|---|
+| missing stroke label | 7: game_2 76088, game_5 42985, test_1 12611, test_4 10586, test_4 23376, test_4 31592, test_6 7053 | partly: 2 have bounce evidence |
+| rally has no bounce after the last hit (sparse markup) | 7: test_1 11340, 12611, 13887; test_4 10586, 23376; test_5 11210; test_7 994 | no: no evidence to infer from |
+| stroke side contradicts ball x | 2: game_4 45850 (46080 at x 1403), test_5 11210 (11350 at x 411) | no: under 3 errors |
+| ending prefix contradicts events | 1: game_4 41621 | no: under 3, and fixing it would read the ending |
+| duplicate ending label | 1: game_2 76387/76388 | yes: label cleaning |
+
+- Fix 1 (`fix: drop duplicate ending labels`): an ending identical to one 1-2 frames earlier is dropped. 281 -> 280
+  rallies.
+- Fix 2 (`fix: judge rules for missing stroke labels`): two bounces in a row on opposite sides with no hit between
+  them mean the player on the first bounce's side hit the ball, so the judge adds that hit. This fixes game_2
+  76088 (train) and test_6 7053 (test). It breaks test_6 3028-3935: after the point, the labels show bounces at
+  3647 (left) and 3777 (right) and net events at 3836 and 3916 before `left_out`. That looks like ball movement
+  after the point, which the rule reads as a left return. Not tuned away, since only test shows it.
+- Not used: the extended JSONs' bare `bounce` labels. In 11 videos every one is within 2 frames of a markup bounce,
+  so they add nothing. In game_4 none match the markup, and they run to frame 80389 (markup ends at 62999), so they
+  would add 246 wrong bounces.
+- Not fixable without the ending: a `{X}_winner` label on the winning shot frame with no stroke label and no bounce
+  after it (game_5 43265, test_7 1185).
 
 ## Credits
 

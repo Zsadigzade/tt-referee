@@ -1,17 +1,17 @@
 {
  "total": 280,
  "judged": 280,
- "correct": 267,
- "accuracy": 0.9535714285714286,
+ "correct": 268,
+ "accuracy": 0.9571428571428572,
  "coverage": 1.0,
  "by_ending": {
   "winner": {
    "total": 33,
-   "correct": 28
+   "correct": 30
   },
   "out": {
    "total": 140,
-   "correct": 136
+   "correct": 135
   },
   "double_bounce": {
    "total": 4,
@@ -40,8 +40,8 @@
   "game_2": {
    "total": 86,
    "judged": 86,
-   "correct": 85,
-   "accuracy": 0.9883720930232558
+   "correct": 86,
+   "accuracy": 1.0
   },
   "game_3": {
    "total": 31,
@@ -105,14 +105,6 @@
   }
  },
  "errors": [
-  {
-   "video": "game_2",
-   "start": 76088,
-   "end": 76387,
-   "ending": "winner",
-   "truth": "right",
-   "predicted": "left"
-  },
   {
    "video": "game_4",
    "start": 41621,
@@ -195,9 +187,9 @@
   },
   {
    "video": "test_6",
-   "start": 7053,
-   "end": 7532,
-   "ending": "winner",
+   "start": 3028,
+   "end": 3935,
+   "ending": "out",
    "truth": "right",
    "predicted": "left"
   },

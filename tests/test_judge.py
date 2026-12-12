@@ -56,3 +56,21 @@ def test_unknown_second_serve_bounce_is_unjudgeable():
 def test_no_hit_is_unjudgeable():
     assert rally_winner(ev(("bounce", "left"), ("net", "right"))) is None
     assert rally_winner([]) is None
+
+
+def test_game_2_76289_right_bounce_then_76375_left_bounce_implies_right_hit():
+    # left block 76230, bounce right 76289, net 76363, bounce left 76375; right's return is not labelled
+    events = [Event(76230, "hit", "left"), Event(76289, "bounce", "right"),
+              Event(76363, "net", "right"), Event(76375, "bounce", "left")]
+    assert rally_winner(events) == "right"
+
+
+def test_test_6_7455_right_bounce_then_7515_left_bounce_implies_right_hit():
+    events = [Event(7411, "hit", "left"), Event(7438, "net", "right"),
+              Event(7455, "bounce", "right"), Event(7515, "bounce", "left")]
+    assert rally_winner(events) == "right"
+
+
+def test_unknown_side_in_a_bounce_pair_infers_nothing():
+    events = [Event(10, "hit", "left"), Event(20, "bounce", "right"), Event(30, "bounce", None)]
+    assert rally_winner(events) == "left"
