@@ -7,13 +7,15 @@ from pathlib import Path
 from . import judge, labels
 
 
-def _acc(correct: int, total: int) -> float:
+def accuracy_of(correct: int, total: int) -> float:
     return correct / total if total else 0.0
 
 
 def oracle(names: list[str], root: Path = Path("data")) -> dict:
     """Accuracy = correct / total (unjudgeable counts as wrong); coverage = judged / total."""
-    by_ending, by_video, errors = {}, {}, []
+    by_ending: dict[str, dict[str, int]] = {}
+    by_video: dict[str, dict[str, float]] = {}
+    errors: list[dict] = []
     for name in names:
         v = by_video[name] = {"total": 0, "judged": 0, "correct": 0}
         for r in labels.load_video(name, root):
@@ -28,9 +30,9 @@ def oracle(names: list[str], root: Path = Path("data")) -> dict:
             if not ok:
                 errors.append({"video": name, "start": r.start, "end": r.end, "ending": r.ending,
                                "truth": r.truth_winner, "predicted": pred})
-        v["accuracy"] = _acc(v["correct"], v["total"])
+        v["accuracy"] = accuracy_of(v["correct"], v["total"])
     total = sum(v["total"] for v in by_video.values())
     judged = sum(v["judged"] for v in by_video.values())
     correct = sum(v["correct"] for v in by_video.values())
-    return {"total": total, "judged": judged, "correct": correct, "accuracy": _acc(correct, total),
-            "coverage": _acc(judged, total), "by_ending": by_ending, "by_video": by_video, "errors": errors}
+    return {"total": total, "judged": judged, "correct": correct, "accuracy": accuracy_of(correct, total),
+            "coverage": accuracy_of(judged, total), "by_ending": by_ending, "by_video": by_video, "errors": errors}

@@ -14,7 +14,7 @@ def cmd_download(args) -> None:
 
 
 def _row(label: str, total: int, judged: int, correct: int) -> str:
-    return f"{label:<12}{total:>6}{judged:>8}{correct:>9}{evaluate._acc(correct, total):>10.1%}"
+    return f"{label:<12}{total:>6}{judged:>8}{correct:>9}{evaluate.accuracy_of(correct, total):>10.1%}"
 
 
 def cmd_eval_oracle(args) -> None:
