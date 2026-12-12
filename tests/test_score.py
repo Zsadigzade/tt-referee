@@ -24,10 +24,10 @@ def test_from_10_10_serve_alternates_every_point():
 
 
 def test_11_10_is_not_over_and_13_11_is():  # Review Focus 5
-    states = timeline(L, [L] * 10 + [R] * 10 + [L, R, L, R, L, L])
+    states = timeline(L, [L] * 10 + [R] * 10 + [L, R, L, L])
     assert (states[20].left, states[20].right, states[20].games_left) == (11, 10, 0)
-    assert (states[23].left, states[23].right) == (12, 12)
-    assert (states[25].left, states[25].right, states[25].games_left) == (0, 0, 1)
+    assert (states[22].left, states[22].right, states[22].games_left) == (12, 11, 0)
+    assert (states[23].left, states[23].right, states[23].games_left) == (0, 0, 1)  # 13-11
 
 
 def test_second_game_first_server_is_the_other_player():
