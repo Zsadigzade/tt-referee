@@ -66,3 +66,9 @@ def test_endings_without_serve_still_make_rallies_with_server_none():
     assert (r1.start, r1.end, r1.server, r1.truth_winner) == (150, 200, None, "right")
     assert (r2.start, r2.end, r2.server, r2.truth_winner) == (250, 380, None, "right")
     assert [(e.frame, e.kind, e.side) for e in r2.events] == [(250, "hit", "right"), (260, "bounce", "right")]
+
+
+def test_duplicate_ending_one_frame_later_is_dropped():
+    # real case: game_2 has right_winner at 76387 and again at 76388; fixture has 380 and 381
+    rallies = load_video("noserve", FIX)
+    assert [(r.start, r.end) for r in rallies] == [(150, 200), (250, 380)]

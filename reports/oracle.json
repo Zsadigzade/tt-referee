@@ -1,12 +1,12 @@
 {
- "total": 281,
+ "total": 280,
  "judged": 280,
  "correct": 267,
- "accuracy": 0.9501779359430605,
- "coverage": 0.99644128113879,
+ "accuracy": 0.9535714285714286,
+ "coverage": 1.0,
  "by_ending": {
   "winner": {
-   "total": 34,
+   "total": 33,
    "correct": 28
   },
   "out": {
@@ -38,10 +38,10 @@
    "accuracy": 1.0
   },
   "game_2": {
-   "total": 87,
+   "total": 86,
    "judged": 86,
    "correct": 85,
-   "accuracy": 0.9770114942528736
+   "accuracy": 0.9883720930232558
   },
   "game_3": {
    "total": 31,
@@ -112,14 +112,6 @@
    "ending": "winner",
    "truth": "right",
    "predicted": "left"
-  },
-  {
-   "video": "game_2",
-   "start": 76388,
-   "end": 76388,
-   "ending": "winner",
-   "truth": "right",
-   "predicted": null
   },
   {
    "video": "game_4",

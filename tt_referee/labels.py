@@ -106,8 +106,11 @@ def _events(name: str, root: Path) -> list[Event]:
 
 def load_video(name: str, root: Path = Path("data")) -> list[Rally]:
     events = _events(name, root)
-    rallies, prev_end = [], -1
+    rallies, prev_end, prev = [], -1, None
     for end in (e for e in events if e.kind == "ending"):
+        if prev and (end.side, end.detail) == (prev.side, prev.detail) and end.frame - prev.frame <= 2:
+            continue  # duplicate label of the same ending (game_2 76387/76388)
+        prev = end
         between = [e for e in events if prev_end < e.frame < end.frame]
         serves = [e for e in between if e.kind == "serve"]
         strokes = [e for e in between if e.kind in ("serve", "hit")]

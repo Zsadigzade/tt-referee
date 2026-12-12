@@ -2,5 +2,6 @@
   "150": "left_forehand_loop neutral both_feet_planted",
   "200": "left_out",
   "250": "right_backhand_block neutral both_feet_planted",
-  "380": "right_winner"
+  "380": "right_winner",
+  "381": "right_winner"
 }
