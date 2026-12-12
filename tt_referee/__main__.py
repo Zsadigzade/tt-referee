@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import tempfile
+import time
 from pathlib import Path
 
 from . import download, evaluate
@@ -36,6 +38,43 @@ def cmd_eval_oracle(args) -> None:
     print(f"\n{len(r['errors'])} errors; wrote {out}")
 
 
+def cmd_bench(args) -> None:
+    import cv2
+    import numpy as np
+    import openvino as ov
+
+    from .detector import FRAMES_IN, IN_H, IN_W, Detector, run_video
+
+    print(f"OpenVINO {ov.__version__}, OpenCV {cv2.__version__}, video {args.video}, {args.frames} frames")
+    cap, t, n = cv2.VideoCapture(str(args.video)), time.perf_counter(), 0
+    while n < args.frames and cap.read()[0]:
+        n += 1
+    print(f"decode (OpenCV): {n / (time.perf_counter() - t):.1f} frames/s")
+    cap.release()
+
+    x = np.random.default_rng(0).standard_normal((1, 3 * FRAMES_IN, IN_H, IN_W)).astype(np.float32)
+    for device in ("GPU", "CPU"):
+        det = Detector(args.model, device)
+        if det.device != device:
+            print(f"model on {device}: skipped (not available)")
+            continue
+        for _ in range(3):  # warm-up
+            det.model(x)
+        t, k = time.perf_counter(), 0
+        while time.perf_counter() - t < args.seconds:
+            det.model(x)
+            k += 1
+        dt = time.perf_counter() - t
+        print(f"model on {device}: {1000 * dt / k:.1f} ms per 3-frame input, {FRAMES_IN * k / dt:.1f} frames/s")
+
+    det = Detector(args.model, "GPU")
+    with tempfile.TemporaryDirectory() as tmp:
+        t = time.perf_counter()
+        run_video(args.video, det, Path(tmp) / "det.json", max_frames=args.frames)
+        dt = time.perf_counter() - t
+    print(f"end-to-end run_video on {det.device}: {args.frames / dt:.1f} frames/s ({dt:.1f} s)")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="python -m tt_referee")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -46,6 +85,12 @@ def main() -> None:
     o = sub.add_parser("eval-oracle", help="judge rallies from ground-truth events; writes reports/oracle.json")
     o.add_argument("names", nargs="*", help="default: all 12 videos")
     o.set_defaults(func=cmd_eval_oracle)
+    b = sub.add_parser("bench", help="decode, model (GPU and CPU) and end-to-end speed; needs the [detect] extra")
+    b.add_argument("--video", type=Path, default=Path("data/videos/test_2.mp4"))
+    b.add_argument("--frames", type=int, default=1200)
+    b.add_argument("--model", type=Path, default=Path("data/models/blurball.xml"))
+    b.add_argument("--seconds", type=float, default=10.0, help="time per device for the model-only test")
+    b.set_defaults(func=cmd_bench)
     args = p.parse_args()
     args.func(args)
 

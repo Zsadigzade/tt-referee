@@ -1,0 +1,92 @@
+"""BlurBall ball detector on OpenVINO: 3 frames in, one heatmap per frame out.
+
+Pre/post-processing follows BlurBall (runners/inference.py, detectors/blurball_postprocessor.py):
+BGR frames stretched to 512x288, ImageNet mean/std, sigmoid, threshold, connected components,
+heatmap-weighted centroid of the strongest blob, scaled back to video pixels.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import cv2
+import numpy as np
+import openvino as ov
+
+IN_W, IN_H, FRAMES_IN = 512, 288, 3
+MEAN = np.array([0.485, 0.456, 0.406], np.float32)  # applied to BGR channels as-is, like BlurBall
+STD = np.array([0.229, 0.224, 0.225], np.float32)
+
+
+class Detector:
+    # shortcut: step=3 (non-overlapping triplets) at threshold 0.5; BlurBall recommends step=1 with 0.7,
+    # which costs 3x the inferences. Revisit once real weights exist and recall is measured.
+    def __init__(self, model_xml: Path, device: str = "GPU", threshold: float = 0.5):
+        core = ov.Core()
+        if device not in core.available_devices:
+            print(f"OpenVINO device {device} not available ({core.available_devices}); using CPU")
+            device = "CPU"
+        self.device, self.threshold = device, threshold
+        self.model = core.compile_model(str(model_xml), device)
+        print(f"BlurBall on {device}: {core.get_property(device, 'FULL_DEVICE_NAME')}")
+
+    @staticmethod
+    def _prep(frame: np.ndarray) -> np.ndarray:
+        x = cv2.resize(frame, (IN_W, IN_H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+        return ((x - MEAN) / STD).transpose(2, 0, 1)
+
+    def _decode(self, logits: np.ndarray, h: int, w: int) -> tuple[float, float, float] | None:
+        hm = 1 / (1 + np.exp(-logits))
+        mask = hm > self.threshold
+        if not mask.any():
+            return None
+        _, labels = cv2.connectedComponents(mask.astype(np.uint8))
+        weights = np.where(mask, hm, 0).ravel()
+        lab = labels.ravel()
+        sums = np.bincount(lab, weights)
+        best = int(np.argmax(sums[1:])) + 1
+        ys, xs = np.divmod(np.flatnonzero(lab == best), IN_W)
+        wb = weights[lab == best]
+        x, y = float(xs @ wb / sums[best]), float(ys @ wb / sums[best])
+        return x * w / IN_W, y * h / IN_H, float(sums[best])
+
+    def detect(self, frames: list[np.ndarray]) -> list[tuple[float, float, float] | None]:
+        """One (x, y, score) in original video pixels per frame, None when nothing is above threshold."""
+        out = []
+        for i in range(0, len(frames), FRAMES_IN):
+            chunk = frames[i:i + FRAMES_IN]
+            padded = chunk + [chunk[-1]] * (FRAMES_IN - len(chunk))  # repeat the last frame to fill a triplet
+            x = np.concatenate([self._prep(f) for f in padded])[None]
+            logits = self.model(x)[0][0]
+            h, w = chunk[0].shape[:2]
+            out += [self._decode(logits[k], h, w) for k in range(len(chunk))]
+        return out
+
+
+def run_video(video: Path, det: Detector, out: Path, max_frames: int | None = None) -> None:
+    """Write {frame: [x, y, score]} for frames with a detection; frame = 0-based decode order."""
+    # shortcut: synchronous inference, one triplet at a time; use AsyncInferQueue if end-to-end fps matters
+    cap = cv2.VideoCapture(str(video))
+    if not cap.isOpened():
+        raise FileNotFoundError(f"cannot open video {video}")
+    found, frame_no = {}, 0
+    while max_frames is None or frame_no < max_frames:
+        n = FRAMES_IN if max_frames is None else min(FRAMES_IN, max_frames - frame_no)
+        chunk = []
+        for _ in range(n):
+            ok, f = cap.read()
+            if not ok:
+                break
+            chunk.append(f)
+        if not chunk:
+            break
+        for k, r in enumerate(det.detect(chunk)):
+            if r:
+                found[str(frame_no + k)] = [round(r[0], 1), round(r[1], 1), round(r[2], 3)]
+        frame_no += len(chunk)
+        if len(chunk) < n:  # end of video
+            break
+    cap.release()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(found))

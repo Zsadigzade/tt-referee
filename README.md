@@ -13,6 +13,15 @@ python -m tt_referee download            # markup zips + extended labels for all
 python -m tt_referee download --videos test_1 game_1   # also the mp4s (large)
 ```
 
+Ball detector (BlurBall on OpenVINO), optional:
+
+```
+uv pip install torch --index-url https://download.pytorch.org/whl/cpu   # CPU torch, export only
+uv pip install -e .[detect,export]
+uv run python scripts/export_blurball.py [--weights ckpt.pth]   # -> data/models/blurball.xml
+uv run python -m tt_referee bench --video data/videos/test_2.mp4 --frames 1200
+```
+
 Downloads go to `data/` (gitignored, resumable: present files are skipped):
 `data/zips/{name}.zip`, `data/markup/{name}/` (unzipped), `data/extended/{name}.json`, `data/videos/{name}.mp4`.
 
@@ -126,6 +135,35 @@ All 14 Task 4 errors grouped by cause (one error can have two causes):
   would add 246 wrong bounces.
 - Not fixable without the ending: a `{X}_winner` label on the winning shot frame with no stroke label and no bounce
   after it (game_5 43265, test_7 1185).
+
+## Detector: BlurBall on Iris Xe
+
+- Model: BlurBall (arXiv 2509.18387, github.com/cogsys-tuebingen/BlurBall, commit 2f0f549; MIT licence, copyright
+  2023 NTT Communications, inherited from WASB). HRNet with SE blocks, `configs/model/blurball.yaml`.
+- Input `(1, 9, 288, 512)` float32: 3 consecutive frames, BGR as decoded (BlurBall feeds BGR as-is), stretched to
+  512x288, ImageNet mean/std. Output `(1, 3, 288, 512)` logits, one heatmap per input frame. Decode: sigmoid,
+  threshold 0.5, strongest connected blob, heatmap-weighted centroid scaled back by 1920/512 and 1080/288.
+  Triplets do not overlap (step 3).
+- Export: `scripts/export_blurball.py` builds the model from its config (only `models/blurball.py`, torch and
+  omegaconf), exports ONNX opset 17 and converts it to OpenVINO IR (FP16 weights). The ONNX/OpenVINO output matches
+  torch to 8e-5 (CPU) and 6e-4 (GPU) on a random input.
+- **Weights: not available.** The weights server (cloud.cs.uni-tuebingen.de) cannot be reached from this laptop or
+  from Kaggle, so the exported model has RANDOM weights (seed 0). Speed does not depend on weight values; detection
+  does. **Recall and precision on OpenTTGames wait for weights** (a later task trains them on Kaggle).
+- Training data: per the BlurBall paper (sec. 4.2) it is trained only on the authors' own table tennis dataset;
+  OpenTTGames is not in its training data.
+
+Speed on this laptop (i7-1165G7, Iris Xe; OpenVINO 2026.5.1, OpenCV 5.1.0; `bench` on test_2.mp4, 1920x1080,
+120 fps, 1200 frames):
+
+| measure | frames/s |
+|---|---|
+| decode only (OpenCV, CPU) | 106.2 |
+| model only, GPU (Iris Xe), 71 ms per 3-frame input | 42.2 |
+| model only, CPU, 457 ms per 3-frame input | 6.6 |
+| end-to-end `run_video` on GPU (decode + resize + model + decode heatmaps, synchronous) | 22.2 |
+
+End-to-end is about 5.4x slower than real time (120 fps). One minute of video takes about 5.4 minutes.
 
 ## Credits
 
