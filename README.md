@@ -167,6 +167,16 @@ Speed on this laptop (i7-1165G7, Iris Xe; OpenVINO 2026.5.1, OpenCV 5.1.0; `benc
 
 End-to-end is about 5.4x slower than real time (120 fps). One minute of video takes about 5.4 minutes.
 
+## Training the WASB detector
+
+The [private Kaggle kernel](kaggle/train_detector/README.md) trains a three-frame WASB HRNet on
+OpenTTGames game_1 through game_4 and validates on game_5. It predicts three position heatmaps.
+The seven test clips are excluded. The kernel has not run yet. The speed figures above are for BlurBall.
+
+After pulling the kernel output, run `.venv/Scripts/python.exe scripts/export_blurball.py --weights data/models/best.pt`.
+The exporter uses the bundled WASB config for a raw state dict. With an original wrapped checkpoint or
+no weights, it defaults to BlurBall. Use `--model hrnet` or `--model blurball` to select explicitly.
+
 ## Credits
 
 - OpenTTGames: Voeikov, Falaleev, Baikulov, "TTNet: Real-time temporal and spatial video analysis of table tennis",
