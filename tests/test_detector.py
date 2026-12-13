@@ -51,6 +51,38 @@ def test_unknown_device_falls_back_to_cpu(model_xml):
     assert Detector(model_xml, "NPU-THAT-DOES-NOT-EXIST").device == "CPU"
 
 
+@pytest.mark.parametrize("devices, expected", [
+    (["CPU", "GPU.0", "GPU.1"], "GPU.0"),
+    (["GPU.0", "GPU", "CPU"], "GPU"),
+    (["CPU"], "CPU"),
+])
+def test_gpu_selection(monkeypatch, capsys, tmp_path, devices, expected):
+    class FakeCore:
+        available_devices = devices
+
+        def compile_model(self, path, device):
+            assert device == expected
+
+        def get_property(self, device, key):
+            assert device == expected
+            return "fake"
+
+    monkeypatch.setattr(ov, "Core", FakeCore)
+    assert Detector(tmp_path / "unused.xml", "GPU").device == expected
+    assert f"on {expected}: fake" in capsys.readouterr().out
+
+
+def test_first_decoded_frame_has_markup_key_zero(model_xml, tmp_path):
+    video = tmp_path / "first.avi"
+    writer = cv2.VideoWriter(str(video), cv2.VideoWriter_fourcc(*"MJPG"), 120, (640, 360))
+    for frame in frames(3, size=(360, 640), ball=(0, 320, 100)):
+        writer.write(frame)
+    writer.release()
+    out = tmp_path / "det.json"
+    run_video(video, Detector(model_xml, "CPU"), out)
+    assert list(json.loads(out.read_text())) == ["0"]
+
+
 def test_run_video_writes_detections_by_frame(model_xml, tmp_path):
     video = tmp_path / "v.avi"
     w = cv2.VideoWriter(str(video), cv2.VideoWriter_fourcc(*"MJPG"), 120, (640, 360))

@@ -24,8 +24,11 @@ class Detector:
     # which costs 3x the inferences. Revisit once real weights exist and recall is measured.
     def __init__(self, model_xml: Path, device: str = "GPU", threshold: float = 0.5):
         core = ov.Core()
-        if device not in core.available_devices:
-            print(f"OpenVINO device {device} not available ({core.available_devices}); using CPU")
+        available = core.available_devices
+        if device == "GPU" and device not in available:
+            device = next((d for d in available if d.startswith("GPU")), device)
+        if device not in available:
+            print(f"OpenVINO device {device} not available ({available}); using CPU")
             device = "CPU"
         self.device, self.threshold = device, threshold
         self.model = core.compile_model(str(model_xml), device)
@@ -65,7 +68,7 @@ class Detector:
 
 
 def run_video(video: Path, det: Detector, out: Path, max_frames: int | None = None) -> None:
-    """Write {frame: [x, y, score]} for frames with a detection; frame = 0-based decode order."""
+    """Write detections by OpenTTGames frame number (zero-based decode order)."""
     # shortcut: synchronous inference, one triplet at a time; use AsyncInferQueue if end-to-end fps matters
     cap = cv2.VideoCapture(str(video))
     if not cap.isOpened():

@@ -30,6 +30,8 @@ Downloads go to `data/` (gitignored, resumable: present files are skipped):
 - Markup zip contents (all 12 the same): `ball_markup.json`, `events_markup.json`, `segmentation_masks/{frame}.png`.
 - `events_markup.json`: `{frame: "bounce" | "net" | "empty_event"}`. `ball_markup.json`: `{frame: {"x", "y"}}` in
   1920x1080 pixels, `x = -1` means absent; positions exist only in windows around events.
+- Detection and markup keys use zero-based decode order. In `test_1`, the net event at key 219 has
+  ball position (854, 551). The moving ball is near (852, 549) on decoded frame 219 and (828, 542) on 218.
 - Segmentation masks are 320x128 RGB. Channel R = table, G = people, B = scoreboard (overlaps mix, e.g. yellow =
   table + person). `net_x` = mean x of R pixels in the lowest-frame mask, scaled by 1920/320.
 - Extended labels (`{frame: label}`) also hold bare `bounce`, `net`, `empty_event` and one `point` label; the loader

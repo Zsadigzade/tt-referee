@@ -55,7 +55,7 @@ def cmd_bench(args) -> None:
     x = np.random.default_rng(0).standard_normal((1, 3 * FRAMES_IN, IN_H, IN_W)).astype(np.float32)
     for device in ("GPU", "CPU"):
         det = Detector(args.model, device)
-        if det.device != device:
+        if device == "GPU" and det.device == "CPU":
             print(f"model on {device}: skipped (not available)")
             continue
         for _ in range(3):  # warm-up
@@ -65,7 +65,7 @@ def cmd_bench(args) -> None:
             det.model(x)
             k += 1
         dt = time.perf_counter() - t
-        print(f"model on {device}: {1000 * dt / k:.1f} ms per 3-frame input, {FRAMES_IN * k / dt:.1f} frames/s")
+        print(f"model on {det.device}: {1000 * dt / k:.1f} ms per 3-frame input, {FRAMES_IN * k / dt:.1f} frames/s")
 
     det = Detector(args.model, "GPU")
     with tempfile.TemporaryDirectory() as tmp:
