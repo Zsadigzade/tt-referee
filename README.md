@@ -177,6 +177,35 @@ After pulling the kernel output, run `.venv/Scripts/python.exe scripts/export_bl
 The exporter uses the bundled WASB config for a raw state dict. With an original wrapped checkpoint or
 no weights, it defaults to BlurBall. Use `--model hrnet` or `--model blurball` to select explicitly.
 
+## From ball track to rally winner
+
+- `tt_referee/events.py` `from_track` turns per-frame ball positions into hits and bounces. It fills gaps of up
+  to 5 frames and splits the track at longer ones. It smooths with a moving average (±1 frame at 120 fps). A hit
+  is a reversal of horizontal motion; a bounce is a lowest point (largest image y) where the horizontal direction
+  is kept. Events closer than 1/15 s to the previous event of the same kind are dropped.
+- `eval-e2e NAME...` judges every labelled rally from `data/detections/<name>.json`. Rally start/end frames and the
+  serve (frame and server) come from the labels; every later event comes from the track. Bounce precision and
+  recall match predicted to labelled bounces one-to-one within ±3 frames.
+- `eval-detect NAME...` (default test_1..test_7) scores detections against `ball_markup.json` on labelled frames
+  only: correct = within 15 px at 1920x1080 (4 px at the 512-wide model input).
+- Detection on the test clips runs on Kaggle ([inference kernel](kaggle/detect_tests/README.md)), not on the
+  laptop: the 102,120 test frames would take about 1.3 h at 22 fps.
+
+Upper bound for the event step (`scripts/markup_track_eval.py`, 2026-12-14): the labelled ball positions of
+test_1..test_7, fed in as if they were detections.
+
+| measure | value |
+|---|---|
+| bounce precision | 0.98 |
+| bounce recall | 0.85 |
+| bounce F1 | 0.91 |
+| rallies correct | 32 / 58 (oracle on labelled events: 49 / 58 = 84.5%) |
+
+All 29 missed bounces lie next to a gap in the markup: the test markup covers only short windows around events
+(about 880 of 16,800 frames in test_1). With all ±8 frames labelled, every bounce was found. The rally count is low
+for the same reason: most strokes fall between labelled windows. Real detections cover every frame, so these two
+numbers do not bound the detector run from above.
+
 ## Credits
 
 - OpenTTGames: Voeikov, Falaleev, Baikulov, "TTNet: Real-time temporal and spatial video analysis of table tennis",
