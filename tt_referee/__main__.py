@@ -19,8 +19,8 @@ def _row(label: str, total: int, judged: int, correct: int) -> str:
     return f"{label:<12}{total:>6}{judged:>8}{correct:>9}{evaluate.accuracy_of(correct, total):>10.1%}"
 
 
-def cmd_eval_oracle(args) -> None:
-    r = evaluate.oracle(args.names or download.NAMES)
+def cmd_eval(args) -> None:
+    r = args.evaluate(args.names or download.NAMES)
     print(f"{'video':<12}{'total':>6}{'judged':>8}{'correct':>9}{'accuracy':>10}")
     for name, v in r["by_video"].items():
         print(_row(name, v["total"], v["judged"], v["correct"]))
@@ -32,7 +32,9 @@ def cmd_eval_oracle(args) -> None:
     print(f"\n{'ending':<18}{'total':>6}{'correct':>9}")
     for kind, e in sorted(r["by_ending"].items(), key=lambda kv: -kv[1]["total"]):
         print(f"{kind:<18}{e['total']:>6}{e['correct']:>9}")
-    out = Path("reports/oracle.json")
+    if "bounce_f1" in r:
+        print(f"\nBounce F1 {r['bounce_f1']:.1%}")
+    out = Path("reports") / f"{args.cmd.removeprefix('eval-')}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(r, indent=1) + "\n")
     print(f"\n{len(r['errors'])} errors; wrote {out}")
@@ -84,7 +86,10 @@ def main() -> None:
     d.set_defaults(func=cmd_download)
     o = sub.add_parser("eval-oracle", help="judge rallies from ground-truth events; writes reports/oracle.json")
     o.add_argument("names", nargs="*", help="default: all 12 videos")
-    o.set_defaults(func=cmd_eval_oracle)
+    o.set_defaults(func=cmd_eval, evaluate=evaluate.oracle)
+    e = sub.add_parser("eval-e2e", help="judge rallies from detections; writes reports/e2e.json")
+    e.add_argument("names", nargs="*", help="default: all 12 videos")
+    e.set_defaults(func=cmd_eval, evaluate=evaluate.end_to_end)
     b = sub.add_parser("bench", help="decode, model (GPU and CPU) and end-to-end speed; needs the [detect] extra")
     b.add_argument("--video", type=Path, default=Path("data/videos/test_2.mp4"))
     b.add_argument("--frames", type=int, default=1200)

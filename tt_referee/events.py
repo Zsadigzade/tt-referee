@@ -1,0 +1,66 @@
+"""Extract hits and bounces from full-resolution ball positions."""
+
+from .labels import Event
+
+MAX_GAP = 5  # maximum number of missing frames to interpolate
+SMOOTH_RADIUS = 1 / 60  # seconds on either side of the moving average
+LOOK = 1 / 30  # seconds over which to measure motion before and after a turn
+MIN_MOVE = 3  # pixels of sustained motion needed to reject jitter
+DEBOUNCE = 1 / 15  # seconds between changes of the same kind
+
+
+def _segments(track):
+    points = []
+    for frame, (x, y, _) in sorted(track.items()):
+        if points:
+            gap = frame - start - len(points)
+            if gap > MAX_GAP:
+                yield start, points
+                points = []
+            elif gap:
+                a, b = points[-1]
+                for i in range(1, gap + 1):
+                    t = i / (gap + 1)
+                    points.append((a + t * (x - a), b + t * (y - b)))
+        if not points:
+            start = frame
+        points.append((x, y))
+    if points:
+        yield start, points
+
+
+def _smooth(values, radius):
+    out = []
+    for i in range(len(values)):
+        window = values[max(0, i - radius):i + radius + 1]
+        out.append(sum(window) / len(window))
+    return out
+
+
+def from_track(track: dict[int, tuple[float, float, float]], net_x: float, fps: int = 120) -> list[Event]:
+    """Detect turns independently in each continuous segment."""
+    radius = max(1, round(fps * SMOOTH_RADIUS))
+    step = max(1, round(fps * LOOK))
+    events = []
+    for start, points in _segments(track):
+        xs, ys = (_smooth(axis, radius) for axis in zip(*points))
+        last = {}
+        for i in range(step, len(points) - step):
+            x, y = xs[i], ys[i]
+            before, after = x - xs[i-step], xs[i+step] - x
+            if min(abs(before), abs(after)) < MIN_MOVE:
+                continue
+            if before * after < 0:
+                if not (xs[i-1] < x >= xs[i+1] or xs[i-1] > x <= xs[i+1]):
+                    continue
+                kind = "hit"
+            elif ys[i-1] < y >= ys[i+1] and y - max(ys[i-step], ys[i+step]) >= MIN_MOVE:
+                kind = "bounce"
+            else:
+                continue
+            # Net crossings are ignored by the rally judge.
+            if kind in last and i - last[kind] < fps * DEBOUNCE:
+                continue
+            last[kind] = i
+            events.append(Event(start + i, kind, "left" if x < net_x else "right"))
+    return events
