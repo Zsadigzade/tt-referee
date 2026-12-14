@@ -235,7 +235,12 @@ labelled events (49 / 58). Bounce recall 0.97, precision 0.53, F1 0.69: the trac
 labelled bounce but also reports about as many false ones. All 6 wrong rallies end with the ball going out
 (25 / 31 `out` rallies right; every `net`, `winner` and fault rally right).
 
-Not checked yet: where the false bounces come from, and why the track beats the oracle on 3 rallies.
+Where the false bounces come from (`scripts/false_bounce_report.py`, `reports/falsebounce-report.md`): 19 of the 58
+rallies have no labelled bounce at all and hold 76 of the 163 unmatched predictions; several test_4 rallies are
+labelled only with the serve and one hit. The event labels are incomplete, so 0.53 understates bounce precision,
+and the oracle (which only sees labelled events) loses rallies the track gets right. Every one of the 6 wrong
+rallies has an extra predicted hit or bounce near the end. Dropping bounces within 4 frames of a detected hit
+lifts precision only to 0.56 and fixes no rally, so it is not applied.
 
 ## Credits
 
