@@ -12,17 +12,39 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-import openvino as ov
 
 IN_W, IN_H, FRAMES_IN = 512, 288, 3
 MEAN = np.array([0.485, 0.456, 0.406], np.float32)  # applied to BGR channels as-is, like BlurBall
 STD = np.array([0.229, 0.224, 0.225], np.float32)
 
 
+def prep(frame: np.ndarray) -> np.ndarray:
+    x = cv2.resize(frame, (IN_W, IN_H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    return ((x - MEAN) / STD).transpose(2, 0, 1)
+
+
+def decode(logits: np.ndarray, h: int, w: int, threshold: float) -> tuple[float, float, float] | None:
+    hm = 1 / (1 + np.exp(-logits))
+    mask = hm > threshold
+    if not mask.any():
+        return None
+    _, labels = cv2.connectedComponents(mask.astype(np.uint8))
+    weights = np.where(mask, hm, 0).ravel()
+    lab = labels.ravel()
+    sums = np.bincount(lab, weights)
+    best = int(np.argmax(sums[1:])) + 1
+    ys, xs = np.divmod(np.flatnonzero(lab == best), IN_W)
+    wb = weights[lab == best]
+    x, y = float(xs @ wb / sums[best]), float(ys @ wb / sums[best])
+    return x * w / IN_W, y * h / IN_H, float(sums[best])
+
+
 class Detector:
     # shortcut: step=3 (non-overlapping triplets) at threshold 0.5; BlurBall recommends step=1 with 0.7,
     # which costs 3x the inferences. Revisit once real weights exist and recall is measured.
     def __init__(self, model_xml: Path, device: str = "GPU", threshold: float = 0.5):
+        import openvino as ov
+
         core = ov.Core()
         available = core.available_devices
         if device == "GPU" and device not in available:
@@ -34,36 +56,16 @@ class Detector:
         self.model = core.compile_model(str(model_xml), device)
         print(f"BlurBall on {device}: {core.get_property(device, 'FULL_DEVICE_NAME')}")
 
-    @staticmethod
-    def _prep(frame: np.ndarray) -> np.ndarray:
-        x = cv2.resize(frame, (IN_W, IN_H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
-        return ((x - MEAN) / STD).transpose(2, 0, 1)
-
-    def _decode(self, logits: np.ndarray, h: int, w: int) -> tuple[float, float, float] | None:
-        hm = 1 / (1 + np.exp(-logits))
-        mask = hm > self.threshold
-        if not mask.any():
-            return None
-        _, labels = cv2.connectedComponents(mask.astype(np.uint8))
-        weights = np.where(mask, hm, 0).ravel()
-        lab = labels.ravel()
-        sums = np.bincount(lab, weights)
-        best = int(np.argmax(sums[1:])) + 1
-        ys, xs = np.divmod(np.flatnonzero(lab == best), IN_W)
-        wb = weights[lab == best]
-        x, y = float(xs @ wb / sums[best]), float(ys @ wb / sums[best])
-        return x * w / IN_W, y * h / IN_H, float(sums[best])
-
     def detect(self, frames: list[np.ndarray]) -> list[tuple[float, float, float] | None]:
         """One (x, y, score) in original video pixels per frame, None when nothing is above threshold."""
         out = []
         for i in range(0, len(frames), FRAMES_IN):
             chunk = frames[i:i + FRAMES_IN]
             padded = chunk + [chunk[-1]] * (FRAMES_IN - len(chunk))  # repeat the last frame to fill a triplet
-            x = np.concatenate([self._prep(f) for f in padded])[None]
+            x = np.concatenate([prep(f) for f in padded])[None]
             logits = self.model(x)[0][0]
             h, w = chunk[0].shape[:2]
-            out += [self._decode(logits[k], h, w) for k in range(len(chunk))]
+            out += [decode(logits[k], h, w, self.threshold) for k in range(len(chunk))]
         return out
 
 
