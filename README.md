@@ -180,7 +180,7 @@ no weights, it defaults to BlurBall. Use `--model hrnet` or `--model blurball` t
 ## From ball track to rally winner
 
 - `tt_referee/events.py` `from_track` turns per-frame ball positions into hits and bounces. It fills gaps of up
-  to 5 frames and splits the track at longer ones. It smooths with a moving average (±1 frame at 120 fps). A hit
+  to 5 frames and splits the track at longer ones. It smooths with a moving average (±2 frames at 120 fps). A hit
   is a reversal of horizontal motion; a bounce is a lowest point (largest image y) where the horizontal direction
   is kept. Events closer than 1/15 s to the previous event of the same kind are dropped.
 - `eval-e2e NAME...` judges every labelled rally from `data/detections/<name>.json`. Rally start/end frames and the
