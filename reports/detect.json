@@ -1,0 +1,98 @@
+{
+ "labelled": 6990,
+ "visible": 6836,
+ "predicted": 6903,
+ "correct": 6730,
+ "wrong_position": 67,
+ "false_positive": 106,
+ "recall": 0.9844938560561732,
+ "precision": 0.9749384325655512,
+ "median_px": 1.044030650891042,
+ "p90_px": 2.009975124224183,
+ "by_video": {
+  "test_1": {
+   "labelled": 887,
+   "visible": 881,
+   "predicted": 880,
+   "correct": 871,
+   "wrong_position": 4,
+   "false_positive": 5,
+   "recall": 0.9886492622020431,
+   "precision": 0.9897727272727272,
+   "median_px": 1.1180339887499253,
+   "p90_px": 2.0591260281973605
+  },
+  "test_2": {
+   "labelled": 779,
+   "visible": 773,
+   "predicted": 779,
+   "correct": 765,
+   "wrong_position": 8,
+   "false_positive": 6,
+   "recall": 0.9896507115135834,
+   "precision": 0.982028241335045,
+   "median_px": 1.1180339887499253,
+   "p90_px": 2.03417848029965
+  },
+  "test_3": {
+   "labelled": 805,
+   "visible": 799,
+   "predicted": 805,
+   "correct": 793,
+   "wrong_position": 6,
+   "false_positive": 6,
+   "recall": 0.9924906132665833,
+   "precision": 0.9850931677018634,
+   "median_px": 1.0049875621120914,
+   "p90_px": 1.9416487838947447
+  },
+  "test_4": {
+   "labelled": 1319,
+   "visible": 1305,
+   "predicted": 1312,
+   "correct": 1295,
+   "wrong_position": 9,
+   "false_positive": 8,
+   "recall": 0.9923371647509579,
+   "precision": 0.9870426829268293,
+   "median_px": 0.9667845391150831,
+   "p90_px": 1.8384776310850828
+  },
+  "test_5": {
+   "labelled": 1018,
+   "visible": 1008,
+   "predicted": 1010,
+   "correct": 990,
+   "wrong_position": 16,
+   "false_positive": 4,
+   "recall": 0.9821428571428571,
+   "precision": 0.9801980198019802,
+   "median_px": 0.9848857801795805,
+   "p90_px": 1.8398324332635099
+  },
+  "test_6": {
+   "labelled": 1308,
+   "visible": 1300,
+   "predicted": 1304,
+   "correct": 1294,
+   "wrong_position": 6,
+   "false_positive": 4,
+   "recall": 0.9953846153846154,
+   "precision": 0.9923312883435583,
+   "median_px": 1.044030650891042,
+   "p90_px": 1.9849433241278909
+  },
+  "test_7": {
+   "labelled": 874,
+   "visible": 770,
+   "predicted": 813,
+   "correct": 722,
+   "wrong_position": 18,
+   "false_positive": 73,
+   "recall": 0.9376623376623376,
+   "precision": 0.8880688806888068,
+   "median_px": 1.3247305251045938,
+   "p90_px": 2.3430749027720053
+  }
+ }
+}

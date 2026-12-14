@@ -1,0 +1,126 @@
+{
+ "total": 58,
+ "judged": 58,
+ "correct": 52,
+ "accuracy": 0.896551724137931,
+ "coverage": 1.0,
+ "by_ending": {
+  "out": {
+   "total": 31,
+   "correct": 25
+  },
+  "not_hitting_ball": {
+   "total": 2,
+   "correct": 2
+  },
+  "net": {
+   "total": 18,
+   "correct": 18
+  },
+  "winner": {
+   "total": 6,
+   "correct": 6
+  },
+  "miss_on_own_side": {
+   "total": 1,
+   "correct": 1
+  }
+ },
+ "by_video": {
+  "test_1": {
+   "total": 7,
+   "judged": 7,
+   "correct": 6,
+   "accuracy": 0.8571428571428571
+  },
+  "test_2": {
+   "total": 2,
+   "judged": 2,
+   "correct": 1,
+   "accuracy": 0.5
+  },
+  "test_3": {
+   "total": 5,
+   "judged": 5,
+   "correct": 5,
+   "accuracy": 1.0
+  },
+  "test_4": {
+   "total": 21,
+   "judged": 21,
+   "correct": 18,
+   "accuracy": 0.8571428571428571
+  },
+  "test_5": {
+   "total": 7,
+   "judged": 7,
+   "correct": 7,
+   "accuracy": 1.0
+  },
+  "test_6": {
+   "total": 8,
+   "judged": 8,
+   "correct": 8,
+   "accuracy": 1.0
+  },
+  "test_7": {
+   "total": 8,
+   "judged": 8,
+   "correct": 7,
+   "accuracy": 0.875
+  }
+ },
+ "errors": [
+  {
+   "video": "test_1",
+   "start": 122,
+   "end": 3006,
+   "ending": "out",
+   "truth": "right",
+   "predicted": "left"
+  },
+  {
+   "video": "test_2",
+   "start": 2188,
+   "end": 2860,
+   "ending": "out",
+   "truth": "right",
+   "predicted": "left"
+  },
+  {
+   "video": "test_4",
+   "start": 15519,
+   "end": 15676,
+   "ending": "out",
+   "truth": "right",
+   "predicted": "left"
+  },
+  {
+   "video": "test_4",
+   "start": 20857,
+   "end": 21050,
+   "ending": "out",
+   "truth": "left",
+   "predicted": "right"
+  },
+  {
+   "video": "test_4",
+   "start": 23376,
+   "end": 23494,
+   "ending": "out",
+   "truth": "left",
+   "predicted": "right"
+  },
+  {
+   "video": "test_7",
+   "start": 9647,
+   "end": 9740,
+   "ending": "out",
+   "truth": "left",
+   "predicted": "right"
+  }
+ ],
+ "bounce_precision": 0.5316091954022989,
+ "bounce_recall": 0.9685863874345549,
+ "bounce_f1": 0.686456400742115
+}

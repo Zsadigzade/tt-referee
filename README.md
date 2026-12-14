@@ -171,7 +171,16 @@ End-to-end is about 5.4x slower than real time (120 fps). One minute of video ta
 
 The [private Kaggle kernel](kaggle/train_detector/README.md) trains a three-frame WASB HRNet on
 OpenTTGames game_1 through game_4 and validates on game_5. It predicts three position heatmaps.
-The seven test clips are excluded. The kernel has not run yet. The speed figures above are for BlurBall.
+The seven test clips are excluded. The speed figures above are for BlurBall.
+
+Run of 2026-12-14 (Kaggle GPU, 4 epochs, about 2.5 h). game_5 validation, ball within 4 px at model input:
+
+| epoch | recall | precision |
+|---|---|---|
+| 1 | 0.991 | 0.945 |
+| 2 (kept, best F1) | 0.993 | 0.949 |
+| 3 | 0.986 | 0.944 |
+| 4 | 0.968 | 0.923 |
 
 After pulling the kernel output, run `.venv/Scripts/python.exe scripts/export_blurball.py --weights data/models/best.pt`.
 The exporter uses the bundled WASB config for a raw state dict. With an original wrapped checkpoint or
@@ -205,6 +214,28 @@ All 29 missed bounces lie next to a gap in the markup: the test markup covers on
 (about 880 of 16,800 frames in test_1). With all ±8 frames labelled, every bounce was found. The rally count is low
 for the same reason: most strokes fall between labelled windows. Real detections cover every frame, so these two
 numbers do not bound the detector run from above.
+
+### Results with the trained detector (2026-12-14)
+
+`eval-detect` on test_1..test_7 (6,836 labelled visible balls; `reports/detect.json`):
+
+| video | recall | precision | median px |
+|---|---|---|---|
+| test_1 | 98.9% | 99.0% | 1.1 |
+| test_2 | 99.0% | 98.2% | 1.1 |
+| test_3 | 99.2% | 98.5% | 1.0 |
+| test_4 | 99.2% | 98.7% | 1.0 |
+| test_5 | 98.2% | 98.0% | 1.0 |
+| test_6 | 99.5% | 99.2% | 1.0 |
+| test_7 | 93.8% | 88.8% | 1.3 |
+| all | 98.4% | 97.5% | 1.0 (p90 2.0) |
+
+`eval-e2e test_1 ... test_7` (`reports/e2e.json`): **52 / 58 rallies correct (89.7%)**, 3 more than the oracle on
+labelled events (49 / 58). Bounce recall 0.97, precision 0.53, F1 0.69: the track step finds almost every
+labelled bounce but also reports about as many false ones. All 6 wrong rallies end with the ball going out
+(25 / 31 `out` rallies right; every `net`, `winner` and fault rally right).
+
+Not checked yet: where the false bounces come from, and why the track beats the oracle on 3 rallies.
 
 ## Credits
 
