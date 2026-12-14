@@ -40,6 +40,21 @@ def cmd_eval(args) -> None:
     print(f"\n{len(r['errors'])} errors; wrote {out}")
 
 
+def cmd_eval_detect(args) -> None:
+    r = evaluate.detection(args.names or [n for n in download.NAMES if n.startswith("test_")])
+    print(f"{'video':<12}{'visible':>9}{'predicted':>11}{'correct':>9}{'recall':>9}"
+          f"{'precision':>11}{'median px':>11}{'p90 px':>9}")
+    for name, v in [*r["by_video"].items(), ("all", r)]:
+        median = "-" if v["median_px"] is None else f"{v['median_px']:.1f}"
+        p90 = "-" if v["p90_px"] is None else f"{v['p90_px']:.1f}"
+        print(f"{name:<12}{v['visible']:>9}{v['predicted']:>11}{v['correct']:>9}{v['recall']:>9.1%}"
+              f"{v['precision']:>11.1%}{median:>11}{p90:>9}")
+    out = Path("reports/detect.json")
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(json.dumps(r, indent=1) + "\n")
+    print(f"\nwrote {out}")
+
+
 def cmd_bench(args) -> None:
     import cv2
     import numpy as np
@@ -90,6 +105,9 @@ def main() -> None:
     e = sub.add_parser("eval-e2e", help="judge rallies from detections; writes reports/e2e.json")
     e.add_argument("names", nargs="*", help="default: all 12 videos")
     e.set_defaults(func=cmd_eval, evaluate=evaluate.end_to_end)
+    detect = sub.add_parser("eval-detect", help="score ball detections; writes reports/detect.json")
+    detect.add_argument("names", nargs="*", help="default: test_1 through test_7")
+    detect.set_defaults(func=cmd_eval_detect)
     b = sub.add_parser("bench", help="decode, model (GPU and CPU) and end-to-end speed; needs the [detect] extra")
     b.add_argument("--video", type=Path, default=Path("data/videos/test_2.mp4"))
     b.add_argument("--frames", type=int, default=1200)
