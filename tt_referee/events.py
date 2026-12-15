@@ -1,6 +1,7 @@
 """Extract hits and bounces from full-resolution ball positions."""
 
 import json
+from math import hypot
 from pathlib import Path
 
 from .labels import Event
@@ -24,26 +25,32 @@ SMOOTH_RADIUS = 1 / 60  # seconds on either side of the moving average
 LOOK = 1 / 30  # seconds over which to measure motion before and after a turn
 MIN_MOVE = 3  # pixels of sustained motion needed to reject jitter
 DEBOUNCE = 1 / 15  # seconds between changes of the same kind
+MAX_SPEED = 12_000  # pixels per second, about 30 m/s at the table; a faster jump is another object, not the ball
+NET_CORD = 20  # pixels from the net; on game_1..5 no labelled bounce is this close, but the ball clipping the net is
 
 
-def _segments(track):
-    points = []
+def _segments(track, reach):
+    """Split detections into paths the ball could fly: at most `reach` pixels per frame, no long gaps."""
+    done, live = [], []
     for frame, (x, y, _) in sorted(track.items()):
-        if points:
+        done += [p for p in live if frame - p[0] - len(p[1]) > MAX_GAP]
+        live = [p for p in live if frame - p[0] - len(p[1]) <= MAX_GAP]
+        near = []
+        for start, points in live:
             gap = frame - start - len(points)
-            if gap > MAX_GAP:
-                yield start, points
-                points = []
-            elif gap:
-                a, b = points[-1]
-                for i in range(1, gap + 1):
-                    t = i / (gap + 1)
-                    points.append((a + t * (x - a), b + t * (y - b)))
-        if not points:
-            start = frame
+            distance = hypot(x - points[-1][0], y - points[-1][1])
+            if distance <= reach * (gap + 1):
+                near.append((distance, gap, points))
+        if not near:
+            live.append((frame, [(x, y)]))
+            continue
+        _, gap, points = min(near)
+        a, b = points[-1]
+        for i in range(1, gap + 1):
+            t = i / (gap + 1)
+            points.append((a + t * (x - a), b + t * (y - b)))
         points.append((x, y))
-    if points:
-        yield start, points
+    return sorted(done + live)
 
 
 def _smooth(values, radius):
@@ -55,11 +62,11 @@ def _smooth(values, radius):
 
 
 def from_track(track: Track, net_x: float, fps: float = 120) -> list[Event]:
-    """Detect turns independently in each continuous segment."""
+    """Detect turns independently in each path."""
     radius = max(1, round(fps * SMOOTH_RADIUS))
     step = max(1, round(fps * LOOK))
     events = []
-    for start, points in _segments(track):
+    for start, points in _segments(track, MAX_SPEED / fps):
         xs, ys = (_smooth(axis, radius) for axis in zip(*points))
         last = {}
         for i in range(step, len(points) - step):
@@ -72,6 +79,8 @@ def from_track(track: Track, net_x: float, fps: float = 120) -> list[Event]:
                     continue
                 kind = "hit"
             elif ys[i-1] < y >= ys[i+1] and y - max(ys[i-step], ys[i+step]) >= MIN_MOVE:
+                if abs(x - net_x) < NET_CORD:
+                    continue
                 kind = "bounce"
             else:
                 continue
@@ -80,4 +89,4 @@ def from_track(track: Track, net_x: float, fps: float = 120) -> list[Event]:
                 continue
             last[kind] = i
             events.append(Event(start + i, kind, "left" if x < net_x else "right"))
-    return events
+    return sorted(events, key=lambda e: e.frame)

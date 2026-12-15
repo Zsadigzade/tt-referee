@@ -1,13 +1,13 @@
 {
  "total": 58,
  "judged": 58,
- "correct": 52,
- "accuracy": 0.896551724137931,
+ "correct": 57,
+ "accuracy": 0.9827586206896551,
  "coverage": 1.0,
  "by_ending": {
   "out": {
    "total": 31,
-   "correct": 25
+   "correct": 30
   },
   "not_hitting_ball": {
    "total": 2,
@@ -36,8 +36,8 @@
   "test_2": {
    "total": 2,
    "judged": 2,
-   "correct": 1,
-   "accuracy": 0.5
+   "correct": 2,
+   "accuracy": 1.0
   },
   "test_3": {
    "total": 5,
@@ -48,8 +48,8 @@
   "test_4": {
    "total": 21,
    "judged": 21,
-   "correct": 18,
-   "accuracy": 0.8571428571428571
+   "correct": 21,
+   "accuracy": 1.0
   },
   "test_5": {
    "total": 7,
@@ -66,8 +66,8 @@
   "test_7": {
    "total": 8,
    "judged": 8,
-   "correct": 7,
-   "accuracy": 0.875
+   "correct": 8,
+   "accuracy": 1.0
   }
  },
  "errors": [
@@ -78,49 +78,9 @@
    "ending": "out",
    "truth": "right",
    "predicted": "left"
-  },
-  {
-   "video": "test_2",
-   "start": 2188,
-   "end": 2860,
-   "ending": "out",
-   "truth": "right",
-   "predicted": "left"
-  },
-  {
-   "video": "test_4",
-   "start": 15519,
-   "end": 15676,
-   "ending": "out",
-   "truth": "right",
-   "predicted": "left"
-  },
-  {
-   "video": "test_4",
-   "start": 20857,
-   "end": 21050,
-   "ending": "out",
-   "truth": "left",
-   "predicted": "right"
-  },
-  {
-   "video": "test_4",
-   "start": 23376,
-   "end": 23494,
-   "ending": "out",
-   "truth": "left",
-   "predicted": "right"
-  },
-  {
-   "video": "test_7",
-   "start": 9647,
-   "end": 9740,
-   "ending": "out",
-   "truth": "left",
-   "predicted": "right"
   }
  ],
- "bounce_precision": 0.5316091954022989,
- "bounce_recall": 0.9685863874345549,
- "bounce_f1": 0.686456400742115
+ "bounce_precision": 0.5787878787878787,
+ "bounce_recall": 1.0,
+ "bounce_f1": 0.7332053742802304
 }
