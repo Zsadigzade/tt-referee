@@ -1,6 +1,6 @@
 """Export WASB HRNet or BlurBall to ONNX, then OpenVINO IR.
 
-    python scripts/export_blurball.py --weights data/models/best.pt
+    python scripts/export_blurball.py --weights data/models/best.pt --out data/models/wasb.xml
     python scripts/export_blurball.py --model blurball [--weights ckpt.pth] [--repo data/vendor/BlurBall]
 
 Without --weights the model gets RANDOM weights (fixed seed): fine for speed benchmarks, useless for detection.

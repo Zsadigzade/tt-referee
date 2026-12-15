@@ -4,7 +4,7 @@ pytest.importorskip("fastapi")
 pytest.importorskip("multipart")
 from fastapi.testclient import TestClient
 
-from tt_referee import labels
+from tt_referee import app, labels
 from tt_referee.app import create_app
 
 
@@ -50,3 +50,28 @@ def test_failed_job(tmp_path):
         url = "/jobs/" + response.json()["id"]
         assert client.get(url).json()["status"] == "failed"
         assert client.get(url + "/match").status_code == 409
+
+
+def test_missing_model_is_reported(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    with TestClient(create_app()) as client:
+        response = client.post("/jobs", files={"video": ("clip.mp4", b"clip")})
+        job = client.get("/jobs/" + response.json()["id"]).json()
+    assert job["status"] == "failed" and "data/models/wasb.xml" in job["error"]
+
+
+def test_app_loads_the_trained_model(tmp_path, monkeypatch):
+    detector = pytest.importorskip("tt_referee.detector")
+    for suffix in ("xml", "bin"):
+        (tmp_path / f"wasb.{suffix}").touch()
+    loaded = []
+    monkeypatch.setattr(app, "MODEL", tmp_path / "wasb.xml")
+    monkeypatch.setattr(detector, "Detector", loaded.append)
+
+    def fake(video, det, out, progress):
+        out.write_text("{}")
+        return 120, 1920
+
+    monkeypatch.setattr(detector, "run_video", fake)
+    assert app.detect(tmp_path / "upload.mp4", None) == ({}, 120, 1920)
+    assert loaded == [tmp_path / "wasb.xml"]

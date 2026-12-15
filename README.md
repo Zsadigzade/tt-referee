@@ -184,7 +184,9 @@ Run of 2026-12-14 (Kaggle GPU, 4 epochs, about 2.5 h). game_5 validation, ball w
 | 3 | 0.986 | 0.944 |
 | 4 | 0.968 | 0.923 |
 
-After pulling the kernel output, run `.venv/Scripts/python.exe scripts/export_blurball.py --weights data/models/best.pt`.
+After pulling the kernel output, run
+`.venv/Scripts/python.exe scripts/export_blurball.py --weights data/models/best.pt --out data/models/wasb.xml`.
+The app loads `wasb.xml`. Without `--out` the exporter writes `blurball.xml`, which `bench` uses.
 The exporter uses the bundled WASB config for a raw state dict. With an original wrapped checkpoint or
 no weights, it defaults to BlurBall. Use `--model hrnet` or `--model blurball` to select explicitly.
 
@@ -316,7 +318,8 @@ N and P jump between rallies. Space toggles playback when focus is outside form 
 The score changes after the last frame of each rally.
 
 For the optional upload API, return to the repository root. Install the detector dependencies
-and export the trained model to data/models/blurball.xml as described above.
+and export the trained model to data/models/wasb.xml as described above ("Training the WASB detector").
+A job fails with a message if that file is missing.
 
 ```
 uv pip install -e ".[app,detect,dev]"

@@ -13,12 +13,21 @@ from fastapi.staticfiles import StaticFiles
 from . import match
 from .events import read_track
 
+MODEL = Path("data/models/wasb.xml")  # the trained detector; blurball.xml may hold random weights
+
+
+class ModelMissing(Exception):
+    """The message is shown to the user."""
+
 
 def detect(video, progress):
+    if not (MODEL.is_file() and MODEL.with_suffix(".bin").is_file()):
+        raise ModelMissing(f"Detector model {MODEL.as_posix()} (or its .bin file) is missing. "
+                           "Export it as the README describes, then upload again.")
     from .detector import Detector, run_video
 
     out = video.with_suffix(".json")
-    fps, width = run_video(video, Detector(Path("data/models/blurball.xml")), out, progress=progress)
+    fps, width = run_video(video, Detector(MODEL), out, progress=progress)
     if fps <= 0 or width <= 0:
         raise ValueError("Invalid video metadata")
     return read_track(out), fps, width
@@ -42,10 +51,11 @@ def create_app(detector=detect, root=Path("data"), dist=Path("viewer/dist")):
                 result = match.build(name, track, root, fps, width)
             results[job_id] = result
             jobs[job_id] = dict(status="done", progress=1)
-        except Exception:
+        except Exception as exc:
             logging.exception("Video job %s failed", job_id)
-            jobs[job_id] = dict(status="failed", progress=jobs[job_id]["progress"],
-                                error="Processing failed. Check the video, model and server log.")
+            error = (str(exc) if isinstance(exc, ModelMissing)
+                     else "Processing failed. Check the video, model and server log.")
+            jobs[job_id] = dict(status="failed", progress=jobs[job_id]["progress"], error=error)
 
     @app.post("/jobs", status_code=202)
     def submit(video: UploadFile, background: BackgroundTasks):
