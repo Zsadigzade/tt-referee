@@ -1,0 +1,344 @@
+{
+ "total": 218,
+ "found": 205,
+ "correct": 185,
+ "let": 5,
+ "extra": 18,
+ "accuracy": 0.8486238532110092,
+ "by_video": {
+  "game_1": {
+   "total": 24,
+   "found": 24,
+   "correct": 20,
+   "let": 0,
+   "extra": 1
+  },
+  "game_2": {
+   "total": 86,
+   "found": 81,
+   "correct": 79,
+   "let": 3,
+   "extra": 2
+  },
+  "game_3": {
+   "total": 29,
+   "found": 25,
+   "correct": 21,
+   "let": 1,
+   "extra": 10
+  },
+  "game_4": {
+   "total": 30,
+   "found": 27,
+   "correct": 22,
+   "let": 0,
+   "extra": 1
+  },
+  "game_5": {
+   "total": 49,
+   "found": 48,
+   "correct": 43,
+   "let": 1,
+   "extra": 4
+  }
+ },
+ "errors": [
+  {
+   "video": "game_1",
+   "start": 12314,
+   "end": 12552,
+   "ending": "miss_on_own_side",
+   "truth": "left",
+   "predicted": "right",
+   "found": true
+  },
+  {
+   "video": "game_1",
+   "start": 16374,
+   "end": 16737,
+   "ending": "net",
+   "truth": "right",
+   "predicted": "left",
+   "found": true
+  },
+  {
+   "video": "game_1",
+   "start": 31684,
+   "end": 31851,
+   "ending": "out",
+   "truth": "left",
+   "predicted": "right",
+   "found": true
+  },
+  {
+   "video": "game_1",
+   "start": 49200,
+   "end": 70243,
+   "ending": "out",
+   "truth": "right",
+   "predicted": "left",
+   "found": true
+  },
+  {
+   "video": "game_2",
+   "start": 33142,
+   "end": 33560,
+   "ending": "net",
+   "truth": "right",
+   "predicted": "left",
+   "found": true
+  },
+  {
+   "video": "game_2",
+   "start": 58555,
+   "end": 58654,
+   "ending": "out",
+   "truth": "right",
+   "predicted": null,
+   "found": false
+  },
+  {
+   "video": "game_2",
+   "start": 104187,
+   "end": 104304,
+   "ending": "miss_on_own_side",
+   "truth": "right",
+   "predicted": null,
+   "found": false
+  },
+  {
+   "video": "game_2",
+   "start": 111464,
+   "end": 112875,
+   "ending": "out",
+   "truth": "left",
+   "predicted": null,
+   "found": false
+  },
+  {
+   "video": "game_2",
+   "start": 114820,
+   "end": 115023,
+   "ending": "out",
+   "truth": "left",
+   "predicted": null,
+   "found": false
+  },
+  {
+   "video": "game_2",
+   "start": 120769,
+   "end": 120890,
+   "ending": "double_bounce",
+   "truth": "right",
+   "predicted": null,
+   "found": false
+  },
+  {
+   "video": "game_2",
+   "start": 123623,
+   "end": 123839,
+   "ending": "double_bounce",
+   "truth": "right",
+   "predicted": "left",
+   "found": true
+  },
+  {
+   "video": "game_3",
+   "start": 14021,
+   "end": 16557,
+   "ending": "out",
+   "truth": "right",
+   "predicted": "left",
+   "found": true
+  },
+  {
+   "video": "game_3",
+   "start": 18775,
+   "end": 24474,
+   "ending": "net",
+   "truth": "left",
+   "predicted": "right",
+   "found": true
+  },
+  {
+   "video": "game_3",
+   "start": 48858,
+   "end": 49152,
+   "ending": "net",
+   "truth": "left",
+   "predicted": null,
+   "found": false
+  },
+  {
+   "video": "game_3",
+   "start": 55522,
+   "end": 58445,
+   "ending": "net",
+   "truth": "left",
+   "predicted": "right",
+   "found": true
+  },
+  {
+   "video": "game_3",
+   "start": 64143,
+   "end": 64459,
+   "ending": "out",
+   "truth": "right",
+   "predicted": "left",
+   "found": true
+  },
+  {
+   "video": "game_3",
+   "start": 65423,
+   "end": 65605,
+   "ending": "winner",
+   "truth": "right",
+   "predicted": null,
+   "found": false
+  },
+  {
+   "video": "game_3",
+   "start": 68367,
+   "end": 68597,
+   "ending": "out",
+   "truth": "right",
+   "predicted": null,
+   "found": false
+  },
+  {
+   "video": "game_3",
+   "start": 73131,
+   "end": 73164,
+   "ending": "net",
+   "truth": "right",
+   "predicted": null,
+   "found": false
+  },
+  {
+   "video": "game_4",
+   "start": 10949,
+   "end": 11984,
+   "ending": "net",
+   "truth": "left",
+   "predicted": "right",
+   "found": true
+  },
+  {
+   "video": "game_4",
+   "start": 33792,
+   "end": 34471,
+   "ending": "out",
+   "truth": "right",
+   "predicted": null,
+   "found": false
+  },
+  {
+   "video": "game_4",
+   "start": 36730,
+   "end": 37837,
+   "ending": "out",
+   "truth": "right",
+   "predicted": "left",
+   "found": true
+  },
+  {
+   "video": "game_4",
+   "start": 41621,
+   "end": 41801,
+   "ending": "not_hitting_ball",
+   "truth": "right",
+   "predicted": "left",
+   "found": true
+  },
+  {
+   "video": "game_4",
+   "start": 44612,
+   "end": 45141,
+   "ending": "out",
+   "truth": "left",
+   "predicted": "right",
+   "found": true
+  },
+  {
+   "video": "game_4",
+   "start": 48013,
+   "end": 48410,
+   "ending": "net",
+   "truth": "left",
+   "predicted": null,
+   "found": false
+  },
+  {
+   "video": "game_4",
+   "start": 60632,
+   "end": 61784,
+   "ending": "out",
+   "truth": "right",
+   "predicted": "left",
+   "found": true
+  },
+  {
+   "video": "game_4",
+   "start": 62734,
+   "end": 62949,
+   "ending": "net",
+   "truth": "left",
+   "predicted": null,
+   "found": false
+  },
+  {
+   "video": "game_5",
+   "start": 6660,
+   "end": 6833,
+   "ending": "out",
+   "truth": "right",
+   "predicted": "left",
+   "found": true
+  },
+  {
+   "video": "game_5",
+   "start": 24020,
+   "end": 24160,
+   "ending": "winner",
+   "truth": "right",
+   "predicted": "left",
+   "found": true
+  },
+  {
+   "video": "game_5",
+   "start": 31251,
+   "end": 31684,
+   "ending": "net",
+   "truth": "right",
+   "predicted": "left",
+   "found": true
+  },
+  {
+   "video": "game_5",
+   "start": 42985,
+   "end": 43265,
+   "ending": "winner",
+   "truth": "right",
+   "predicted": "left",
+   "found": true
+  },
+  {
+   "video": "game_5",
+   "start": 56005,
+   "end": 56126,
+   "ending": "out",
+   "truth": "right",
+   "predicted": "left",
+   "found": true
+  },
+  {
+   "video": "game_5",
+   "start": 63054,
+   "end": 63171,
+   "ending": "out",
+   "truth": "right",
+   "predicted": null,
+   "found": false
+  }
+ ]
+}

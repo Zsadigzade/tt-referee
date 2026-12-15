@@ -6,14 +6,15 @@ Rally = {start: int, end: int, server: side|null, events: [Event],
 Event = {frame: int, kind: serve|hit|bounce, side: side|null, source: label|track|inferred}
 Score = {left: int, right: int, games_left: int, games_right: int, server: side|null}
 Scores follow predictions. Unknown points leave the score unchanged. If the opening
-server is unknown, the next server remains null. Without cuts, rallies is empty
-and the root also contains events: [Event] and message: string.
+server is unknown, the next server remains null. Videos without labels are cut
+automatically: no truth or correct, and the root also contains events: [Event]
+(everything seen, also between rallies) and message: string.
 """
 
 from dataclasses import asdict
 from pathlib import Path
 
-from . import events, judge, labels, score
+from . import cut, events, judge, labels, score
 
 
 def _event(e: labels.Event) -> dict:
@@ -26,9 +27,13 @@ def _event(e: labels.Event) -> dict:
 def build_rallies(track: events.Track, net_x: float, cuts: list[tuple[int, int, str | None]],
                   fps: float = 120) -> list[dict]:
     """Judge chronological cuts independently of any ground truth."""
+    return _score([(*c, events.rally_events(track, net_x, *c, fps)) for c in cuts])
+
+
+def _score(cuts: list[tuple[int, int, str | None, list[labels.Event]]]) -> list[dict]:
     rallies = []
-    for start, end, server in cuts:
-        winner, evidence = judge.verdict(events.rally_events(track, net_x, start, end, server, fps))
+    for start, end, server, seen in cuts:
+        winner, evidence = judge.verdict(seen)
         rallies.append(dict(start=start, end=end, server=server, predicted=winner,
                             events=[_event(e) for e in evidence]))
     if not cuts:
@@ -47,11 +52,19 @@ def build_rallies(track: events.Track, net_x: float, cuts: list[tuple[int, int, 
 
 
 def build(name: str, track: events.Track, root: Path = Path("data"), fps: float = 120,
-          width: int = labels.FULL_W) -> dict:
+          width: int = labels.FULL_W, table: tuple[float, float, float, float] | None = None) -> dict:
+    """`table` is the table box (left, top, right, bottom) in video pixels, for videos without labels."""
     result = dict(name=name, fps=fps, rallies=[])
     if not (root / "extended" / f"{name}.json").is_file():
-        result.update(events=[_event(e) for e in events.from_track(track, width / 2, fps)],
-                      message="No labels. Automatic rally cuts are unavailable. Showing raw events only.")
+        net_x = (table[0] + table[2]) / 2 if table else width / 2
+        seen = events.from_track(track, net_x, fps)
+        if table:
+            seen = cut.on_table(seen, track, table)
+        found = [(max(0, r[0].frame), r[-1].frame, r[0].side, r) for r in cut.rallies(seen, fps)]
+        result.update(rallies=_score(found), events=[_event(e) for e in seen],
+                      message=f"{len(found)} rallies found automatically. Check them: some can be missing or wrong."
+                              + ("" if table else " No table position given, so the net is assumed mid-picture"
+                                                  " and floor bounces count."))
         return result
     truth = labels.load_video(name, root)
     cuts = [(r.start, r.end, r.server) for r in truth]
@@ -62,5 +75,5 @@ def build(name: str, track: events.Track, root: Path = Path("data"), fps: float 
     return result
 
 
-def from_file(name: str, detections: Path | None = None) -> dict:
-    return build(name, events.read_track(detections or Path("data/detections") / f"{name}.json"))
+def from_file(name: str, detections: Path | None = None, **kwargs) -> dict:
+    return build(name, events.read_track(detections or Path("data/detections") / f"{name}.json"), **kwargs)
