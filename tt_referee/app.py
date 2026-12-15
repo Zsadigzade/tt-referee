@@ -5,9 +5,10 @@ import shutil
 import tempfile
 from pathlib import Path
 from threading import Lock
+from typing import Annotated
 from uuid import uuid4
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, UploadFile
+from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import PlainTextResponse
@@ -61,7 +62,7 @@ def create_app(detector=detect, root=Path("data"), dist=Path("viewer/dist"),
     # Added last, so it runs first: a foreign Host is how DNS rebinding reaches a local server.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"], www_redirect=False)
 
-    def process(job_id, folder, name):
+    def process(job_id, folder, name, capture_fps):
         def progress(fraction):
             jobs[job_id] = dict(status="running", progress=round(0.95 * fraction, 4))
 
@@ -70,7 +71,7 @@ def create_app(detector=detect, root=Path("data"), dist=Path("viewer/dist"),
                 progress(0)
                 track, fps, width = detector(Path(folder.name) / "upload.mp4", progress)
                 progress(1)
-                result = match.build(name, track, root, fps, width)
+                result = match.build(name, track, root, fps, width, capture_fps=capture_fps)
             results[job_id] = result
             jobs[job_id] = dict(status="done", progress=1)
         except Exception as exc:
@@ -80,7 +81,9 @@ def create_app(detector=detect, root=Path("data"), dist=Path("viewer/dist"),
             jobs[job_id] = dict(status="failed", progress=jobs[job_id]["progress"], error=error)
 
     @app.post("/jobs", status_code=202)
-    async def submit(video: UploadFile, background: BackgroundTasks):
+    async def submit(video: UploadFile, background: BackgroundTasks,
+                     capture_fps: Annotated[float | None, Form(
+                         ge=1, le=1000, description="Filming rate, if the file is slow motion")] = None):
         if full():  # uploads that arrived together
             raise HTTPException(429, "Too many jobs. Wait for one to finish.")
         name = Path(video.filename or "video").stem
@@ -96,7 +99,7 @@ def create_app(detector=detect, root=Path("data"), dist=Path("viewer/dist"),
             del jobs[job_id]
             folder.cleanup()
             raise
-        background.add_task(process, job_id, folder, name)
+        background.add_task(process, job_id, folder, name, capture_fps)
         return {"id": job_id}
 
     # async: these must answer while waiting jobs hold worker threads

@@ -72,6 +72,13 @@ def _table(text: str) -> tuple[float, ...]:
     return box
 
 
+def _fps(text: str) -> float:
+    fps = float(text)
+    if not 1 <= fps <= 1000:
+        raise argparse.ArgumentTypeError("expected frames per second from 1 to 1000")
+    return fps
+
+
 def cmd_bench(args) -> None:
     import cv2
     import numpy as np
@@ -112,7 +119,7 @@ def cmd_bench(args) -> None:
 def cmd_match(args) -> None:
     from .match import from_file
 
-    match = from_file(args.name, args.detections, fps=args.fps, table=args.table)
+    match = from_file(args.name, args.detections, fps=args.fps, table=args.table, capture_fps=args.capture_fps)
     out = args.out or Path("reports/match") / f"{args.name}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(match, indent=2) + "\n", encoding="utf-8")
@@ -170,7 +177,8 @@ def main() -> None:
     m.add_argument("name")
     m.add_argument("--detections", type=Path)
     m.add_argument("--out", type=Path)
-    m.add_argument("--fps", type=float, default=120)
+    m.add_argument("--fps", type=_fps, default=120, help="playback rate of the video file")
+    m.add_argument("--capture-fps", type=_fps, help="rate it was filmed at, if the file is slow motion")
     m.add_argument("--table", type=_table, metavar="L,T,R,B",
                    help="table box in video pixels, for videos without labels")
     m.set_defaults(func=cmd_match)

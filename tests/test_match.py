@@ -1,6 +1,8 @@
+import json
+
 import pytest
 
-from tt_referee import labels, match, reel
+from tt_referee import __main__, labels, match, reel
 
 
 def test_labelled_match(monkeypatch, tmp_path):
@@ -67,3 +69,27 @@ def test_report_changes_ends_after_a_game():
     assert {r["predicted"] for r in rallies} == {"right"}
     assert rallies[10]["score"] == dict(left=0, right=0, server="left", games_left=1, games_right=0)
     assert rallies[11]["score"] == dict(left=0, right=1, server="left", games_left=1, games_right=0)
+
+
+SERVE = {f: (400 + 12*f, 500 - 4*min(abs(f-20), abs(f-65)), 1) for f in range(91)}  # filmed at 120 fps
+BOX = (300, 300, 1580, 700)
+
+
+def test_slow_motion_needs_the_capture_rate(tmp_path):
+    played = match.build("phone", SERVE, tmp_path, fps=30, table=BOX)
+    assert played["rallies"] == [] and "Warning: 30 frames" in played["message"]
+    stated = match.build("phone", SERVE, tmp_path, fps=30, table=BOX, capture_fps=120)
+    assert len(stated["rallies"]) == 1 and "Warning" not in stated["message"]
+    assert stated["fps"] == 30  # the viewer and the reel seek in the file
+
+
+def test_match_command_takes_the_capture_rate(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "ball.json").write_text(json.dumps(SERVE))
+    argv = ["tt_referee", "match", "phone", "--detections", "ball.json", "--fps", "30", "--table", "300,300,1580,700"]
+    monkeypatch.setattr("sys.argv", argv + ["--capture-fps", "120"])
+    __main__.main()
+    assert capsys.readouterr().out.startswith("1 rallies")
+    monkeypatch.setattr("sys.argv", argv)
+    __main__.main()
+    assert "Warning: 30 frames" in capsys.readouterr().out

@@ -139,3 +139,17 @@ def test_full_queue_refuses_uploads_and_still_answers(tmp_path, monkeypatch):
             gate.set()
         assert {w.result(20) for w in waiting} == {202}
         assert post() == 202  # finished jobs free their places
+
+
+def test_upload_states_the_capture_rate(tmp_path):
+    track = {f: (400 + 12*f, 500 - 4*min(abs(f-20), abs(f-65)), 1) for f in range(91)}
+
+    def post(**data):
+        response = client.post("/jobs", files={"video": ("phone.mp4", b"x")}, data=data)
+        return client.get(f"/jobs/{response.json()['id']}/match").json() if response.status_code == 202 else response
+
+    with TestClient(create_app(lambda *_: (track, 30, 1920), tmp_path, tmp_path / "none")) as client:
+        assert post()["rallies"] == [] and "Warning" in post()["message"]
+        stated = post(capture_fps="120")
+        assert len(stated["rallies"]) == 1 and stated["fps"] == 30
+        assert {post(capture_fps=bad).status_code for bad in ("0", "nan", "inf", "fast")} == {422}

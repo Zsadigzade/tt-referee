@@ -9,13 +9,16 @@ Scores belong to the player now on that side: players change ends after each gam
 games swap sides. Scores follow predictions. Unknown points leave the score unchanged. If the opening
 server is unknown, the next server remains null. Videos without labels are cut
 automatically: no truth or correct, and the root also contains events: [Event]
-(everything seen, also between rallies) and message: string.
+(everything seen, also between rallies). message?: string holds warnings for the user.
+fps is the file's playback rate, for seeking. Slow motion plays slower than it was filmed.
 """
 
 from dataclasses import asdict
 from pathlib import Path
 
 from . import cut, events, judge, labels, score
+
+LOW_FPS = 100  # the detector learned from 120 fps video; on one real 30 fps clip its median error was 60 px
 
 
 def _event(e: labels.Event) -> dict:
@@ -53,23 +56,31 @@ def _score(cuts: list[tuple[int, int, str | None, list[labels.Event]]]) -> list[
 
 
 def build(name: str, track: events.Track, root: Path = Path("data"), fps: float = 120,
-          width: int = labels.FULL_W, table: tuple[float, float, float, float] | None = None) -> dict:
-    """`table` is the table box (left, top, right, bottom) in video pixels, for videos without labels."""
+          width: int = labels.FULL_W, table: tuple[float, float, float, float] | None = None,
+          capture_fps: float | None = None) -> dict:
+    """`table` is the table box (left, top, right, bottom) in video pixels, for videos without labels.
+
+    `fps` is the file's rate. `capture_fps` is the rate it was filmed at, if that differs (slow motion).
+    """
     result = dict(name=name, fps=fps, rallies=[])
+    rate = capture_fps or fps  # ball timing follows the camera, not the playback
+    if rate < LOW_FPS:
+        result["message"] = (f"Warning: {rate:g} frames per second is too low for reliable ball detection; film at"
+                             " 120. If this is slow motion, state the rate it was filmed at (capture fps). ")
     if not (root / "extended" / f"{name}.json").is_file():
         net_x = (table[0] + table[2]) / 2 if table else width / 2
-        seen = events.from_track(track, net_x, fps)
+        seen = events.from_track(track, net_x, rate)
         if table:
             seen = cut.on_table(seen, track, table)
-        found = [(max(0, r[0].frame), r[-1].frame, r[0].side, r) for r in cut.rallies(seen, fps)]
+        found = [(max(0, r[0].frame), r[-1].frame, r[0].side, r) for r in cut.rallies(seen, rate)]
         result.update(rallies=_score(found), events=[_event(e) for e in seen],
-                      message=f"{len(found)} rallies found automatically. Check them: some can be missing or wrong."
+                      message=result.get("message", "") + f"{len(found)} rallies found automatically. Check them: some can be missing or wrong."
                               + ("" if table else " No table position given, so the net is assumed mid-picture"
                                                   " and floor bounces count."))
         return result
     truth = labels.load_video(name, root)
     cuts = [(r.start, r.end, r.server) for r in truth]
-    rallies = build_rallies(track, labels.net_x(name, root), cuts, fps)
+    rallies = build_rallies(track, labels.net_x(name, root), cuts, rate)
     for rally, label in zip(rallies, truth, strict=True):
         rally.update(truth=label.truth_winner, correct=rally["predicted"] == label.truth_winner)
     result["rallies"] = rallies

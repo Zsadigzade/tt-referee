@@ -350,6 +350,7 @@ Limits: 4 GB per upload (413), 5 running or waiting jobs (429). Requests from an
 
 ```
 curl -F "video=@data/videos/test_1.mp4" http://127.0.0.1:8000/jobs
+curl -F "video=@slowmo.mp4" -F "capture_fps=240" http://127.0.0.1:8000/jobs
 curl http://127.0.0.1:8000/jobs/JOB_ID
 curl -o match.json http://127.0.0.1:8000/jobs/JOB_ID/match
 ```
@@ -361,7 +362,12 @@ results than above. The numbers above are for 120 fps. With frames dropped from 
 eval-auto's 185 of 218 right winners become 175-182 at 60 fps, 159-170 at 40 and 156-175 at 30, depending on which
 frames are kept. These figures do not cover the ball detector itself:
 on one short clip re-encoded to 30 fps (45 frames), its median error was 60 px, against 0 px at 120 fps.
-Expect worse results on real 30 fps video. Uploads and intermediate tracks are
+Expect worse results on real 30 fps video; below 100 fps the match message carries a warning.
+
+Phone slow motion is often saved as a 30 fps file, and the file does not say how it was filmed. State the real rate
+with the `capture_fps` form field, or `--capture-fps` for `match`. Playback and the reel keep the file's rate.
+
+Uploads and intermediate tracks are
 temporary. Results remain in memory until the server stops.
 
 ## Credits
