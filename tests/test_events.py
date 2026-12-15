@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from tt_referee import evaluate, labels
+from tt_referee.events import from_track
 from tt_referee.labels import Event, Rally
 
 
@@ -86,3 +87,12 @@ def test_end_to_end(monkeypatch):
     assert result["bounce_recall"] == 1/3
     assert result["bounce_f1"] == 2/5
 
+
+
+def test_phone_frame_rate_still_sees_turns():
+    # a serve at 30 fps with flat bounces: left, right 13 frames later, then the return stroke
+    knots = [(0, 300, 500), (4, 500, 516), (10, 900, 492), (17, 1300, 520), (24, 1600, 496), (34, 1000, 456)]
+    track = {f: (x0 + (f - f0) * (x1 - x0) / (f1 - f0), y0 + (f - f0) * (y1 - y0) / (f1 - f0), 1)
+             for (f0, x0, y0), (f1, x1, y1) in zip(knots, knots[1:]) for f in range(f0, f1 + 1)}
+    assert [(e.frame, e.kind, e.side) for e in from_track(track, 960, 30)] == [
+        (4, "bounce", "left"), (17, "bounce", "right"), (24, "hit", "right")]
