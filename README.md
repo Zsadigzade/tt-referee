@@ -223,7 +223,12 @@ numbers do not bound the detector run from above.
 
 ### Paths and net cord (2026-12-15)
 
-Both rules come from the errors on game_1..game_5 only; test_1..test_7 were scored once, afterwards.
+Both rules come from the errors on game_1..game_5 only. This is not a clean held-out result: test_1..test_7 had
+already been scored once without these rules (52 of 58) and those six errors had been studied
+(`reports/falsebounce-report.md`). They were scored again after the rules were written.
+
+In both rows the labels supply the server and the exact start and end of each rally. Only the events in between come
+from the ball. The next section has the result without that help.
 
 | set | before | paths | paths + net cord | bounce recall | bounce precision |
 |---|---|---|---|---|---|
@@ -233,8 +238,10 @@ Both rules come from the errors on game_1..game_5 only; test_1..test_7 were scor
 - Paths: the detector sometimes picks another object for a few frames. Smoothing spread those jumps over real
   bounces and made false hits. Any limit from 70 to 220 px per frame gives 209 or 210 training rallies.
 - Net cord: on game_1..5 no labelled bounce is within 20 px of the net, but 20 false ones are.
-- Read with care: the detector was trained on game_1..4, the six old test errors had been read before
-  (`reports/falsebounce-report.md`), and rally start, end and server still come from the labels.
+- Baseline: always giving the point against the last detected hitter is right in 169 of the 222 game_1..5 rallies
+  (76.1%), against 214 for the judge. It was not run on test_1..7.
+- The labelled end matters: ending each rally 0.1 s (12 frames) later lowers game_1..5 from 214 to 191.
+- The detector was trained on game_1..4, so the game_1..5 figures also profit from a detector that knows the footage.
 - Left on the training set: 8 rallies. Three need a better ending cut or label (game_4 41621, game_5 42985, and
   game_1 58, which starts mid-rally); the rest have a wrong or missing event near the end.
 
@@ -249,6 +256,11 @@ compares with the labels. Tuned on game_1..5; test_1..7 scored once, after the s
 | test_1..7 | 57 | 52 | **49 (86.0%)** | 2 | 4 |
 
 Only rallies with a labelled serve count, so the totals are 4 and 1 lower than above.
+
+The accuracy does not include false rallies. On test_1..7 the cutter also made 2 extra cuts and 4 cuts at a let, and
+each can put a wrong point on the scoreboard. Counting those 6 as errors gives 49 of 63 (77.8%); on game_1..5 it gives
+185 of 241 (76.8%). With 57 rallies, 49 right has a 95% interval of about 75% to 93%. The net position and the table
+box come from the dataset's masks, not from the ball. `reports/auto.json` holds the game_1..5 run only.
 
 - Start: a serve bounces on the server's side, then on the other side, within half a second. Between points players
   pass the ball back the same way, but slower and with no reply; that rule cuts the extra cuts from 51 to 18.
