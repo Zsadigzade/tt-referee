@@ -6,7 +6,7 @@ from tt_referee import labels, match, reel
 def test_labelled_match(monkeypatch, tmp_path):
     (tmp_path / "extended").mkdir()
     (tmp_path / "extended/demo.json").write_text("{}")
-    monkeypatch.setattr(labels, "net_x", lambda *_: 50)
+    monkeypatch.setattr(labels, "net_x", lambda *_: 20)
     monkeypatch.setattr(labels, "load_video", lambda *_: [
         labels.Rally("demo", 0, 20, "left", "out", "left", ()),
         labels.Rally("demo", 21, 40, "left", "net", "right", ()),

@@ -1,5 +1,8 @@
 # False bounces on test_1 through test_7
 
+> Snapshot of commit 0830c3f, before paths and the net-cord rule (README, "Paths and net cord"). Five of the six
+> wrong rallies below are right since then. The script that made this report is in that commit.
+
 Only 185 of 348 predictions matched. The detector missed 6 of 191 labels. It accepts a vertical turn during sustained horizontal motion. It checks neither table contact nor proximity to a separate hit. The debounce only blocks repeats of the same kind.
 
 19 rallies have no bounce labels. They account for 76 of 163 unmatched predictions. In 12 of those rallies the first two detections follow the expected serve pattern. They show a bounce on the server’s side followed by one on the other side. This suggests incomplete labels explain part of the low precision.

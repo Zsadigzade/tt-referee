@@ -191,9 +191,11 @@ no weights, it defaults to BlurBall. Use `--model hrnet` or `--model blurball` t
 ## From ball track to rally winner
 
 - `tt_referee/events.py` `from_track` turns per-frame ball positions into hits and bounces. It fills gaps of up
-  to 5 frames and splits the track at longer ones. It smooths with a moving average (±2 frames at 120 fps). A hit
-  is a reversal of horizontal motion; a bounce is a lowest point (largest image y) where the horizontal direction
-  is kept. Events closer than 1/15 s to the previous event of the same kind are dropped.
+  to 5 frames and splits the track at longer ones. A detection further away than a ball can fly (100 px per frame
+  at 120 fps) starts its own path. It smooths with a moving average (±2 frames at 120 fps). A hit is a reversal of
+  horizontal motion; a bounce is a lowest point (largest image y) where the horizontal direction is kept. A lowest
+  point within 20 px of the net is the ball clipping the net cord, not a bounce. Events closer than 1/15 s to the
+  previous event of the same kind are dropped.
 - `eval-e2e NAME...` judges every labelled rally from `data/detections/<name>.json`. Rally start/end frames and the
   serve (frame and server) come from the labels; every later event comes from the track. Bounce precision and
   recall match predicted to labelled bounces one-to-one within ±3 frames.
@@ -207,9 +209,9 @@ test_1..test_7, fed in as if they were detections.
 
 | measure | value |
 |---|---|
-| bounce precision | 0.98 |
+| bounce precision | 0.99 |
 | bounce recall | 0.85 |
-| bounce F1 | 0.91 |
+| bounce F1 | 0.92 |
 | rallies correct | 32 / 58 (oracle on labelled events: 49 / 58 = 84.5%) |
 
 All 29 missed bounces lie next to a gap in the markup: the test markup covers only short windows around events
@@ -217,7 +219,24 @@ All 29 missed bounces lie next to a gap in the markup: the test markup covers on
 for the same reason: most strokes fall between labelled windows. Real detections cover every frame, so these two
 numbers do not bound the detector run from above.
 
-### Results with the trained detector (2026-12-14)
+### Paths and net cord (2026-12-15)
+
+Both rules come from the errors on game_1..game_5 only; test_1..test_7 were scored once, afterwards.
+
+| set | before | paths | paths + net cord | bounce recall | bounce precision |
+|---|---|---|---|---|---|
+| game_1..5 (222 rallies) | 201 | 210 | **214 (96.4%)** | 0.95 -> 0.98 | 0.85 -> 0.92 |
+| test_1..7 (58 rallies) | 52 | not scored alone | **57 (98.3%)** | 0.97 -> 1.00 | 0.53 -> 0.58 |
+
+- Paths: the detector sometimes picks another object for a few frames. Smoothing spread those jumps over real
+  bounces and made false hits. Any limit from 70 to 220 px per frame gives 209 or 210 training rallies.
+- Net cord: on game_1..5 no labelled bounce is within 20 px of the net, but 20 false ones are.
+- Read with care: the detector was trained on game_1..4, the six old test errors had been read before
+  (`reports/falsebounce-report.md`), and rally start, end and server still come from the labels.
+- Left on the training set: 8 rallies. Three need a better ending cut or label (game_4 41621, game_5 42985, and
+  game_1 58, which starts mid-rally); the rest have a wrong or missing event near the end.
+
+### Results with the trained detector (2026-12-14, before the rules above)
 
 `eval-detect` on test_1..test_7 (6,836 labelled visible balls; `reports/detect.json`):
 

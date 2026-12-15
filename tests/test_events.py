@@ -39,6 +39,32 @@ def test_gap():
     assert from_track(points, 960) == []
 
 
+def test_impossible_jump_is_not_the_ball():
+    """The detector sometimes picks another object for a few frames (seen on game_1..5)."""
+    from tt_referee.events import from_track
+
+    points = track("bounce")
+    for f in (19, 20, 26):
+        points[f] = (1700, 900, 1)
+    event, = from_track(points, 960)
+    assert event.kind == "bounce" and abs(event.frame - 20) <= 2
+
+
+def test_events_of_crossing_paths_are_in_frame_order():
+    from tt_referee.events import from_track
+
+    far = {f - 10: (x, y + 400, s) for f, (x, y, s) in track("hit").items() if f > 10 and f % 2}  # hit at 10
+    near = {f: p for f, p in track("bounce").items() if not f % 2}  # bounce at 20, but this path starts first
+    assert [e.kind for e in from_track({**far, **near}, 960)] == ["hit", "bounce"]
+
+
+def test_net_cord_is_not_a_bounce():
+    from tt_referee.events import from_track
+
+    assert from_track(track("bounce"), 705) == []
+    assert [e.kind for e in from_track(track("bounce"), 730)] == ["bounce"]
+
+
 def test_end_to_end(monkeypatch):
     tmp_path = Path("missing-fixture")
     with pytest.raises(FileNotFoundError, match="tiny.json"):

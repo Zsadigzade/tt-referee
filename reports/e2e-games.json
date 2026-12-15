@@ -1,0 +1,134 @@
+{
+ "total": 222,
+ "judged": 221,
+ "correct": 214,
+ "accuracy": 0.963963963963964,
+ "coverage": 0.9954954954954955,
+ "by_ending": {
+  "winner": {
+   "total": 27,
+   "correct": 23
+  },
+  "out": {
+   "total": 109,
+   "correct": 107
+  },
+  "double_bounce": {
+   "total": 4,
+   "correct": 4
+  },
+  "miss_on_own_side": {
+   "total": 9,
+   "correct": 8
+  },
+  "net": {
+   "total": 65,
+   "correct": 65
+  },
+  "not_hitting_ball": {
+   "total": 8,
+   "correct": 7
+  }
+ },
+ "by_video": {
+  "game_1": {
+   "total": 25,
+   "judged": 24,
+   "correct": 23,
+   "accuracy": 0.92
+  },
+  "game_2": {
+   "total": 86,
+   "judged": 86,
+   "correct": 85,
+   "accuracy": 0.9883720930232558
+  },
+  "game_3": {
+   "total": 31,
+   "judged": 31,
+   "correct": 31,
+   "accuracy": 1.0
+  },
+  "game_4": {
+   "total": 30,
+   "judged": 30,
+   "correct": 28,
+   "accuracy": 0.9333333333333333
+  },
+  "game_5": {
+   "total": 50,
+   "judged": 50,
+   "correct": 47,
+   "accuracy": 0.94
+  }
+ },
+ "errors": [
+  {
+   "video": "game_1",
+   "start": 58,
+   "end": 144,
+   "ending": "winner",
+   "truth": "left",
+   "predicted": null
+  },
+  {
+   "video": "game_1",
+   "start": 27694,
+   "end": 27987,
+   "ending": "winner",
+   "truth": "right",
+   "predicted": "left"
+  },
+  {
+   "video": "game_2",
+   "start": 9071,
+   "end": 9892,
+   "ending": "out",
+   "truth": "right",
+   "predicted": "left"
+  },
+  {
+   "video": "game_4",
+   "start": 36730,
+   "end": 37837,
+   "ending": "out",
+   "truth": "right",
+   "predicted": "left"
+  },
+  {
+   "video": "game_4",
+   "start": 41621,
+   "end": 41801,
+   "ending": "not_hitting_ball",
+   "truth": "right",
+   "predicted": "left"
+  },
+  {
+   "video": "game_5",
+   "start": 24020,
+   "end": 24160,
+   "ending": "winner",
+   "truth": "right",
+   "predicted": "left"
+  },
+  {
+   "video": "game_5",
+   "start": 42985,
+   "end": 43265,
+   "ending": "winner",
+   "truth": "right",
+   "predicted": "left"
+  },
+  {
+   "video": "game_5",
+   "start": 75831,
+   "end": 76152,
+   "ending": "miss_on_own_side",
+   "truth": "right",
+   "predicted": "left"
+  }
+ ],
+ "bounce_precision": 0.9188361408882083,
+ "bounce_recall": 0.9787928221859706,
+ "bounce_f1": 0.9478672985781991
+}
