@@ -7,5 +7,7 @@ export default defineConfig({
   server: { headers },
   preview: { headers },
   optimizeDeps: { exclude: ["onnxruntime-web"] }, // keep its .wasm/.mjs next to the module
+  // Its worker threads load the file that holds it; in one bundle with the page they would run the page's code and hang.
+  build: { rolldownOptions: { output: { codeSplitting: { groups: [{ name: "ort", test: /onnxruntime-web/ }] } } } },
   test: { include: ["src/**/*.test.ts"] },
 });
