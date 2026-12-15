@@ -184,7 +184,9 @@ Run of 2026-12-14 (Kaggle GPU, 4 epochs, about 2.5 h). game_5 validation, ball w
 | 3 | 0.986 | 0.944 |
 | 4 | 0.968 | 0.923 |
 
-After pulling the kernel output, run `.venv/Scripts/python.exe scripts/export_blurball.py --weights data/models/best.pt`.
+After pulling the kernel output, run
+`.venv/Scripts/python.exe scripts/export_blurball.py --weights data/models/best.pt --out data/models/wasb.xml`.
+The app loads `wasb.xml`. Without `--out` the exporter writes `blurball.xml`, which `bench` uses.
 The exporter uses the bundled WASB config for a raw state dict. With an original wrapped checkpoint or
 no weights, it defaults to BlurBall. Use `--model hrnet` or `--model blurball` to select explicitly.
 
@@ -221,7 +223,12 @@ numbers do not bound the detector run from above.
 
 ### Paths and net cord (2026-12-15)
 
-Both rules come from the errors on game_1..game_5 only; test_1..test_7 were scored once, afterwards.
+Both rules come from the errors on game_1..game_5 only. This is not a clean held-out result: test_1..test_7 had
+already been scored once without these rules (52 of 58) and those six errors had been studied
+(`reports/falsebounce-report.md`). They were scored again after the rules were written.
+
+In both rows the labels supply the server and the exact start and end of each rally. Only the events in between come
+from the ball. The next section has the result without that help.
 
 | set | before | paths | paths + net cord | bounce recall | bounce precision |
 |---|---|---|---|---|---|
@@ -231,8 +238,10 @@ Both rules come from the errors on game_1..game_5 only; test_1..test_7 were scor
 - Paths: the detector sometimes picks another object for a few frames. Smoothing spread those jumps over real
   bounces and made false hits. Any limit from 70 to 220 px per frame gives 209 or 210 training rallies.
 - Net cord: on game_1..5 no labelled bounce is within 20 px of the net, but 20 false ones are.
-- Read with care: the detector was trained on game_1..4, the six old test errors had been read before
-  (`reports/falsebounce-report.md`), and rally start, end and server still come from the labels.
+- Baseline: always giving the point against the last detected hitter is right in 169 of the 222 game_1..5 rallies
+  (76.1%), against 214 for the judge. It was not run on test_1..7.
+- The labelled end matters: ending each rally 0.1 s (12 frames) later lowers game_1..5 from 214 to 191.
+- The detector was trained on game_1..4, so the game_1..5 figures also profit from a detector that knows the footage.
 - Left on the training set: 8 rallies. Three need a better ending cut or label (game_4 41621, game_5 42985, and
   game_1 58, which starts mid-rally); the rest have a wrong or missing event near the end.
 
@@ -247,6 +256,11 @@ compares with the labels. Tuned on game_1..5; test_1..7 scored once, after the s
 | test_1..7 | 57 | 52 | **49 (86.0%)** | 2 | 4 |
 
 Only rallies with a labelled serve count, so the totals are 4 and 1 lower than above.
+
+The accuracy does not include false rallies. On test_1..7 the cutter also made 2 extra cuts and 4 cuts at a let, and
+each can put a wrong point on the scoreboard. Counting those 6 as errors gives 49 of 63 (77.8%); on game_1..5 it gives
+185 of 241 (76.8%). With 57 rallies, 49 right has a 95% interval of about 75% to 93%. The net position and the table
+box come from the dataset's masks, not from the ball. `reports/auto.json` holds the game_1..5 run only.
 
 - Start: a serve bounces on the server's side, then on the other side, within half a second. Between points players
   pass the ball back the same way, but slower and with no reply; that rule cuts the extra cuts from 51 to 18.
@@ -299,6 +313,9 @@ python -m tt_referee reel test_1 --video data/videos/test_1.mp4 --side left --pa
 
 Match files use zero-based frames at 120 fps for saved detections. As in eval-e2e, labels supply
 rally boundaries and serves. The scoreboard counts predicted points and skips unknown winners.
+Players change ends after every game, so points and games belong to the player now on that side. The game_2 labels
+agree: the right side opens the play after each of the four long breaks. The extra change of ends at 5 points in a
+deciding game is not made, because the match length is unknown; from that point the scoreboard has the sides reversed.
 The reel uses reports/match/NAME.json if present, otherwise it builds from default detections.
 It requires ffmpeg on PATH, adds half a second on either side by default and has no captions.
 Omit --side to include all rallies. Choose a new output path if the file already exists.
@@ -316,7 +333,8 @@ N and P jump between rallies. Space toggles playback when focus is outside form 
 The score changes after the last frame of each rally.
 
 For the optional upload API, return to the repository root. Install the detector dependencies
-and export the trained model to data/models/blurball.xml as described above.
+and export the trained model to data/models/wasb.xml as described above ("Training the WASB detector").
+A job fails with a message if that file is missing.
 
 ```
 uv pip install -e ".[app,detect,dev]"
@@ -326,6 +344,9 @@ python -m tt_referee serve --port 8000
 The server listens only on 127.0.0.1 and serves viewer/dist at / if built. Use /docs or
 the following commands to upload separately. Replace JOB_ID with the returned id and wait
 for status `done` before fetching the match. Progress runs from 0 to 1.
+
+Limits: 4 GB per upload (413), 5 running or waiting jobs (429). Requests from another website (a foreign `Origin` or
+`Host` header) are refused.
 
 ```
 curl -F "video=@data/videos/test_1.mp4" http://127.0.0.1:8000/jobs
@@ -338,7 +359,9 @@ Videos without labels are cut automatically; their match JSON has no `truth`, an
 message. Uploads have no table box yet, so the net is assumed mid-picture and floor bounces count: expect worse
 results than above. The numbers above are for 120 fps. With frames dropped from the same game_1..5 detections,
 eval-auto's 185 of 218 right winners become 175-182 at 60 fps, 159-170 at 40 and 156-175 at 30, depending on which
-frames are kept. Real 30 fps video has more motion blur and is not tested. Uploads and intermediate tracks are
+frames are kept. These figures do not cover the ball detector itself:
+on one short clip re-encoded to 30 fps (45 frames), its median error was 60 px, against 0 px at 120 fps.
+Expect worse results on real 30 fps video. Uploads and intermediate tracks are
 temporary. Results remain in memory until the server stops.
 
 ## Credits

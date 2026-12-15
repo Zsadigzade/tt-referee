@@ -59,3 +59,11 @@ def test_missing_ffmpeg(monkeypatch):
     monkeypatch.setattr(reel.shutil, "which", lambda _: None)
     with pytest.raises(SystemExit, match="ffmpeg on PATH"):
         reel.render({}, None, None, None, 0)
+
+
+def test_report_changes_ends_after_a_game():
+    point = [labels.Event(0, "serve", "left"), labels.Event(10, "bounce", "left")]  # no second bounce: right wins
+    rallies = match._score([(i, i, "left", point) for i in range(12)])
+    assert {r["predicted"] for r in rallies} == {"right"}
+    assert rallies[10]["score"] == dict(left=0, right=0, server="left", games_left=1, games_right=0)
+    assert rallies[11]["score"] == dict(left=0, right=1, server="left", games_left=1, games_right=0)
