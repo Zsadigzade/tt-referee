@@ -313,6 +313,9 @@ python -m tt_referee reel test_1 --video data/videos/test_1.mp4 --side left --pa
 
 Match files use zero-based frames at 120 fps for saved detections. As in eval-e2e, labels supply
 rally boundaries and serves. The scoreboard counts predicted points and skips unknown winners.
+Players change ends after every game, so points and games belong to the player now on that side. The game_2 labels
+agree: the right side opens the play after each of the four long breaks. The extra change of ends at 5 points in a
+deciding game is not made, because the match length is unknown; from that point the scoreboard has the sides reversed.
 The reel uses reports/match/NAME.json if present, otherwise it builds from default detections.
 It requires ffmpeg on PATH, adds half a second on either side by default and has no captions.
 Omit --side to include all rallies. Choose a new output path if the file already exists.
