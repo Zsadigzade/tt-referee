@@ -1,6 +1,6 @@
 """Upper bound for events.from_track: feed the labelled ball positions in as if they were detections.
 
-python scripts/markup_track_eval.py <scratch dir>   (copies data/markup and data/extended there)
+python scripts/markup_track_eval.py   (works in a temporary copy, so data/detections is never touched)
 The test markup only covers short windows around events, so rally accuracy here is a floor, not a target;
 the bounce precision/recall are the useful numbers.
 """
@@ -8,18 +8,19 @@ the bounce precision/recall are the useful numbers.
 import json
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tt_referee import evaluate
 
 NAMES = [f"test_{i}" for i in range(1, 8)]
 
 
 def main(root: Path) -> dict:
-    (root / "detections").mkdir(parents=True, exist_ok=True)
+    (root / "detections").mkdir()
     for d in ("markup", "extended"):
-        if not (root / d).exists():
-            shutil.copytree(Path("data") / d, root / d)
+        shutil.copytree(Path("data") / d, root / d)
     for n in NAMES:
         ball = json.loads((root / "markup" / n / "ball_markup.json").read_text())
         track = {f: [p["x"], p["y"], 1.0] for f, p in ball.items() if p["x"] >= 0}
@@ -29,4 +30,5 @@ def main(root: Path) -> dict:
 
 
 if __name__ == "__main__":
-    print(json.dumps(main(Path(sys.argv[1])), indent=1))
+    with tempfile.TemporaryDirectory() as tmp:
+        print(json.dumps(main(Path(tmp)), indent=1))
