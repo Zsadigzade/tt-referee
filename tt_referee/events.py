@@ -63,8 +63,8 @@ def _smooth(values, radius):
 
 def from_track(track: Track, net_x: float, fps: float = 120) -> list[Event]:
     """Detect turns independently in each path."""
-    radius = max(1, round(fps * SMOOTH_RADIUS))
-    step = max(1, round(fps * LOOK))
+    radius = round(fps * SMOOTH_RADIUS)
+    step = max(2, round(fps * LOOK))  # at 30 fps a 1-frame look sees too little motion
     events = []
     for start, points in _segments(track, MAX_SPEED / fps):
         xs, ys = (_smooth(axis, radius) for axis in zip(*points))

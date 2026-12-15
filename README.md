@@ -336,8 +336,10 @@ curl -o match.json http://127.0.0.1:8000/jobs/JOB_ID/match
 The filename stem selects local labels, so use the original name only for the corresponding clip.
 Videos without labels are cut automatically; their match JSON has no `truth`, and also contains all events and a
 message. Uploads have no table box yet, so the net is assumed mid-picture and floor bounces count: expect worse
-results than above. The numbers above are for 120 fps; slower video is not tested. Uploads and intermediate
-tracks are temporary. Results remain in memory until the server stops.
+results than above. The numbers above are for 120 fps. With frames dropped from the same game_1..5 detections,
+eval-auto's 185 of 218 right winners become 175-182 at 60 fps, 159-170 at 40 and 156-175 at 30, depending on which
+frames are kept. Real 30 fps video has more motion blur and is not tested. Uploads and intermediate tracks are
+temporary. Results remain in memory until the server stops.
 
 ## Credits
 
