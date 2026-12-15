@@ -92,6 +92,38 @@ def cmd_bench(args) -> None:
     print(f"end-to-end run_video on {det.device}: {args.frames / dt:.1f} frames/s ({dt:.1f} s)")
 
 
+def cmd_match(args) -> None:
+    from .match import from_file
+
+    match = from_file(args.name, args.detections)
+    out = args.out or Path("reports/match") / f"{args.name}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(match, indent=2) + "\n", encoding="utf-8")
+    print(f"{len(match['rallies'])} rallies, wrote {out}")
+    if "message" in match:
+        print(match["message"])
+
+
+def cmd_reel(args) -> None:
+    from .match import from_file
+    from .reel import render
+
+    path = Path("reports/match") / f"{args.name}.json"
+    match = json.loads(path.read_text(encoding="utf-8")) if path.exists() else from_file(args.name)
+    try:
+        render(match, args.video, args.out, args.side, args.pad)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+
+
+def cmd_serve(args) -> None:
+    import uvicorn
+
+    from .app import create_app
+
+    uvicorn.run(create_app(), host="127.0.0.1", port=args.port)
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="python -m tt_referee")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -114,6 +146,21 @@ def main() -> None:
     b.add_argument("--model", type=Path, default=Path("data/models/blurball.xml"))
     b.add_argument("--seconds", type=float, default=10.0, help="time per device for the model-only test")
     b.set_defaults(func=cmd_bench)
+    m = sub.add_parser("match", help="build a match JSON from detections")
+    m.add_argument("name")
+    m.add_argument("--detections", type=Path)
+    m.add_argument("--out", type=Path)
+    m.set_defaults(func=cmd_match)
+    r = sub.add_parser("reel", help="cut a highlight reel with ffmpeg")
+    r.add_argument("name")
+    r.add_argument("--video", required=True, type=Path)
+    r.add_argument("--side", choices=("left", "right"))
+    r.add_argument("--pad", type=float, default=0.5)
+    r.add_argument("--out", type=Path, default=Path("reel.mp4"))
+    r.set_defaults(func=cmd_reel)
+    s = sub.add_parser("serve", help="run the local upload API and viewer")
+    s.add_argument("--port", type=int, default=8000)
+    s.set_defaults(func=cmd_serve)
     args = p.parse_args()
     args.func(args)
 

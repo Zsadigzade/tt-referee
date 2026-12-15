@@ -1,0 +1,51 @@
+import pytest
+
+from tt_referee import labels, match, reel
+
+
+def test_labelled_match(monkeypatch, tmp_path):
+    (tmp_path / "extended").mkdir()
+    (tmp_path / "extended/demo.json").write_text("{}")
+    monkeypatch.setattr(labels, "net_x", lambda *_: 50)
+    monkeypatch.setattr(labels, "load_video", lambda *_: [
+        labels.Rally("demo", 0, 20, "left", "out", "left", ()),
+        labels.Rally("demo", 21, 40, "left", "net", "right", ()),
+    ])
+    track = {i: (5*i, 100-5*abs(i-10), 1) for i in range(21)}
+    first, second = match.build("demo", track, tmp_path)["rallies"]
+    assert first["events"] == [
+        dict(frame=0, kind="serve", side="left", source="label"),
+        dict(frame=10, kind="bounce", side="right", source="track"),
+    ]
+    assert first["predicted"] == "right" and first["truth"] == "left" and not first["correct"]
+    assert second["correct"] and second["score"]["right"] == 2
+
+
+def test_inferred_evidence_and_unknown_point():
+    track = {i: (4*i, 100-5*abs(i-center), 1) for center in (10, 40)
+             for i in range(center-10, center+11)}
+    first, second = match.build_rallies(track, 100, [(0, 50, "right"), (60, 70, None)])
+    assert first["events"][2] == dict(frame=25, kind="hit", side="left", source="inferred")
+    assert first["predicted"] == "left"
+    assert second["predicted"] is None and second["score"] == first["score"]
+    assert "truth" not in first
+
+
+def test_reel_commands(tmp_path):
+    data = dict(fps=10, rallies=[dict(start=2, end=9, predicted="left"),
+                                dict(start=20, end=29, predicted="right")])
+    args = data, tmp_path / "a video.mp4", tmp_path / "out.mp4", tmp_path
+    first, second, concat = reel.commands(*args)
+    assert first[2:8] == ["-ss", "0.000000", "-i", str(args[1]), "-t", "1.500000"]
+    assert second[3] == "1.500000" and second[7] == "2.000000"
+    assert "concat" in concat and concat[-1] == str(args[2])
+    only, _ = reel.commands(*args, side="right", pad=0)
+    assert only[3] == "2.000000" and only[7] == "1.000000"
+    with pytest.raises(ValueError):
+        reel.commands(*args, pad=-1)
+
+
+def test_missing_ffmpeg(monkeypatch):
+    monkeypatch.setattr(reel.shutil, "which", lambda _: None)
+    with pytest.raises(SystemExit, match="ffmpeg on PATH"):
+        reel.render({}, None, None, None, 0)

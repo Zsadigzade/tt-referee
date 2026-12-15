@@ -12,7 +12,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "httpx"]
+app = ["fastapi", "uvicorn", "python-multipart"]
 detect = ["numpy>=2", "opencv-python>=4.9", "openvino>=2025.0"]
 # export only: scripts/export_blurball.py; install torch from https://download.pytorch.org/whl/cpu
 export = ["tt-referee[detect]", "onnx>=1.16", "omegaconf>=2.3", "torch>=2.5"]

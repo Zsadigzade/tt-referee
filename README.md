@@ -244,6 +244,57 @@ and the oracle (which only sees labelled events) loses rallies the track gets ri
 rallies has an extra predicted hit or bounce near the end. Dropping bounces within 4 frames of a detected hit
 lifts precision only to 0.56 and fixes no rally, so it is not applied.
 
+## R3: match file, reel, viewer, local app
+
+From the repository root, with the virtual environment active and the matching labels and detections in data/:
+
+```
+python -m tt_referee match test_1
+python -m tt_referee match test_1 --detections data/detections/test_1.json --out reports/match/test_1.json
+python -m tt_referee reel test_1 --video data/videos/test_1.mp4 --side left --pad 0.5 --out reel.mp4
+```
+
+Match files use zero-based frames at 120 fps for saved detections. As in eval-e2e, labels supply
+rally boundaries and serves. The scoreboard counts predicted points and skips unknown winners.
+The reel uses reports/match/NAME.json if present, otherwise it builds from default detections.
+It requires ffmpeg on PATH, adds half a second on either side by default and has no captions.
+Omit --side to include all rallies. Choose a new output path if the file already exists.
+
+```
+cd viewer
+npm ci
+npm test
+npm run build
+npm run dev
+```
+
+Open the printed local URL and choose the JSON and matching video. Both stay in your browser.
+N and P jump between rallies. Space toggles playback when focus is outside form controls.
+The score changes after the last frame of each rally.
+
+For the optional upload API, return to the repository root. Install the detector dependencies
+and export the trained model to data/models/blurball.xml as described above.
+
+```
+uv pip install -e ".[app,detect,dev]"
+python -m tt_referee serve --port 8000
+```
+
+The server listens only on 127.0.0.1 and serves viewer/dist at / if built. Use /docs or
+the following commands to upload separately. Replace JOB_ID with the returned id and wait
+for status `done` before fetching the match. Progress runs from 0 to 1.
+
+```
+curl -F "video=@data/videos/test_1.mp4" http://127.0.0.1:8000/jobs
+curl http://127.0.0.1:8000/jobs/JOB_ID
+curl -o match.json http://127.0.0.1:8000/jobs/JOB_ID/match
+```
+
+The filename stem selects local labels, so use the original name only for the corresponding clip.
+Videos without labels have no rally cuts yet. Until the automatic cutter exists, their match JSON
+contains raw events (assuming a centred net), a message and an empty rally list. Uploads and
+intermediate tracks are temporary. Results remain in memory until the server stops.
+
 ## Credits
 
 - OpenTTGames: Voeikov, Falaleev, Baikulov, "TTNet: Real-time temporal and spatial video analysis of table tennis",

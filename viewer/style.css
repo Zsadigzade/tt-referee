@@ -1,0 +1,33 @@
+* { box-sizing: border-box }
+body { margin: 0; background: #f5f6ef; color: #162f30; font: 1rem/1.5 system-ui, sans-serif }
+main { width: min(94%, 960px); margin: 2rem auto 5rem }
+header, .files, .tools { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem }
+header { justify-content: space-between; border-top: 4px solid; padding: 1rem 0 }
+header span, label, strong { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .85rem }
+h1, h2 { margin: 0; letter-spacing: -.04em }
+h2 { margin-top: 2rem }
+label { flex: 1; min-width: min(100%, 16rem) }
+input { display: block; width: 100%; margin-top: .35rem; background: white; padding: .6rem }
+button, ::file-selector-button { font: inherit; background: #e0e6df; color: inherit; padding: .55rem .85rem;
+  border: none; border-radius: .3rem; cursor: pointer }
+button:disabled { cursor: default }
+.tools button:disabled { opacity: .6 }
+button:enabled:hover, ::file-selector-button:hover { filter: brightness(.9) }
+:focus-visible { outline: 3px solid #673cc7; outline-offset: 2px }
+.board { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center;
+  background: #142628; color: white; padding: .8rem; font-variant-numeric: tabular-nums }
+.board b { font-size: 2rem; line-height: 1.15 }
+.board small { grid-column: 2 }
+strong { padding: .25rem .55rem; border-radius: .25rem }
+.left { background: #65dec6; color: #083d38 }
+.right { background: #ffba79; color: #502407 }
+video { display: block; width: 100%; aspect-ratio: 16/9; max-height: 58vh; background: #091517 }
+nav, .scroll { overflow-x: auto; padding: 6px }
+nav { display: flex; gap: 4px; padding-block: .8rem }
+nav button { flex-basis: 0; min-width: 3rem; padding-inline: .2rem; font-weight: bold }
+nav [aria-current] { box-shadow: inset 0 -5px #142628 }
+.tools { justify-content: center }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+td, th { text-align: left; padding: .6rem; white-space: nowrap; border-bottom: 1px solid #c7d2ca }
+tr[aria-current] { background: #e0e6df }
+tr[aria-current] button { background: #142628; color: white }

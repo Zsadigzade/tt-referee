@@ -70,13 +70,27 @@ class Detector:
         return out
 
 
-def run_video(video: Path, det: Detector, out: Path, max_frames: int | None = None) -> None:
-    """Write detections by OpenTTGames frame number (zero-based decode order)."""
+def run_video(video: Path, det: Detector, out: Path, max_frames: int | None = None,
+              progress=None) -> tuple[float, int]:
+    """Write zero-based detections and return the video frame rate and width."""
     # shortcut: synchronous inference, one triplet at a time; use AsyncInferQueue if end-to-end fps matters
     cap = cv2.VideoCapture(str(video))
     if not cap.isOpened():
         raise FileNotFoundError(f"cannot open video {video}")
+    try:
+        fps = cap.get(cv2.CAP_PROP_FPS)
+        width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+        found = _detect_frames(cap, video, det, max_frames, progress)
+    finally:
+        cap.release()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(found))
+    return fps, width
+
+
+def _detect_frames(cap, video, det, max_frames, progress):
     found, frame_no = {}, 0
+    total = cap.get(cv2.CAP_PROP_FRAME_COUNT)
     while max_frames is None or frame_no < max_frames:
         n = FRAMES_IN if max_frames is None else min(FRAMES_IN, max_frames - frame_no)
         chunk = []
@@ -94,8 +108,8 @@ def run_video(video: Path, det: Detector, out: Path, max_frames: int | None = No
             if r:
                 found[str(frame_no + k)] = [round(r[0], 1), round(r[1], 1), round(r[2], 3)]
         frame_no += len(chunk)
+        if progress and total > 0:
+            progress(min(1, frame_no / total))
         if len(chunk) < n:  # end of video
             break
-    cap.release()
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(found))
+    return found

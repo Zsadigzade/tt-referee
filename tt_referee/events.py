@@ -1,6 +1,23 @@
 """Extract hits and bounces from full-resolution ball positions."""
 
+import json
+from pathlib import Path
+
 from .labels import Event
+
+Track = dict[int, tuple[float, float, float]]
+
+
+def read_track(path: Path) -> Track:
+    return {int(f): tuple(p) for f, p in json.loads(path.read_text()).items()}
+
+
+def rally_events(ball: Track, net_x: float, start: int, end: int, server: str | None,
+                 fps: float = 120) -> list[Event]:
+    track = {f: ball[f] for f in range(start, end + 1) if f in ball}
+    events = [Event(start, "serve", server)]
+    events.extend(e for e in from_track(track, net_x, fps) if e.frame > start)
+    return events
 
 MAX_GAP = 5  # maximum number of missing frames to interpolate
 SMOOTH_RADIUS = 1 / 60  # seconds on either side of the moving average
@@ -37,7 +54,7 @@ def _smooth(values, radius):
     return out
 
 
-def from_track(track: dict[int, tuple[float, float, float]], net_x: float, fps: int = 120) -> list[Event]:
+def from_track(track: Track, net_x: float, fps: float = 120) -> list[Event]:
     """Detect turns independently in each continuous segment."""
     radius = max(1, round(fps * SMOOTH_RADIUS))
     step = max(1, round(fps * LOOK))

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Match review · TT Referee</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header><h1>Match review</h1><span>TT Referee</span></header>
+    <section class="files" aria-label="Local files">
+      <label>Match JSON<input id="json" type="file" accept=".json,application/json"></label>
+      <label>Local video<input id="video" type="file" accept="video/*"></label>
+    </section>
+    <p id="notice" role="status">Choose both files to review rallies. Files stay on this device.</p>
+    <div class="board" aria-label="Predicted score">
+      <strong class="left">Left</strong><b id="points">0 – 0</b><strong class="right">Right</strong>
+      <small id="games">Games 0 – 0</small>
+    </div>
+    <video controls playsinline aria-label="Match playback"></video>
+    <nav id="timeline" aria-label="Rally timeline"></nav>
+    <div class="tools">
+      <button id="prev" disabled>Previous (P)</button>
+      <button id="toggle" disabled>Play (Space)</button>
+      <button id="next" disabled>Next (N)</button>
+    </div>
+    <h2>Rallies</h2>
+    <p>Blocks show predicted winners. × marks an incorrect prediction.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Rally</th><th>Time (s)</th><th>Serve</th><th>Prediction</th><th>Truth</th><th>Score</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </main>
+  <script type="module" src="/main.ts"></script>
+</body>
+</html>

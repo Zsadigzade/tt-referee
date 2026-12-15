@@ -8,7 +8,7 @@ from pathlib import Path
 from statistics import median, quantiles
 
 from . import judge, labels
-from .events import from_track
+from .events import rally_events, read_track
 
 BOUNCE_TOLERANCE = 3  # maximum frame difference for a bounce match
 
@@ -86,15 +86,13 @@ def _evaluate(names, root, tracks):
     for name in names:
         if tracks:
             path = root / "detections" / f"{name}.json"
-            ball = {int(f): tuple(p) for f, p in json.loads(path.read_text()).items()}
+            ball = read_track(path)
             nx = labels.net_x(name, root)
         v = by_video[name] = {"total": 0, "judged": 0, "correct": 0}
         for r in labels.load_video(name, root):
             events = r.events
             if tracks:
-                track = {f: ball[f] for f in range(r.start, r.end + 1) if f in ball}
-                events = [labels.Event(r.start, "serve", r.server)]
-                events.extend(e for e in from_track(track, nx) if e.frame > r.start)
+                events = rally_events(ball, nx, r.start, r.end, r.server)
                 found = [e.frame for e in events if e.kind == "bounce"]
                 truth = sorted(e.frame for e in r.events if e.kind == "bounce")
                 matched += _matches(found, truth)

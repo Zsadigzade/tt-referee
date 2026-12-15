@@ -37,7 +37,16 @@ def rally_winner(events: Sequence[Event]) -> str | None:
     last hit: own side first, then opponent side. Markup `net` events (ball crossing) are ignored.
     Unlabelled strokes are inferred from bounces on opposite sides (see _infer_hits).
     """
-    events = _infer_hits(sorted(events, key=lambda e: e.frame))
+    return verdict(events)[0]
+
+
+def verdict(events: Sequence[Event]) -> tuple[str | None, list[Event]]:
+    """Return both the winner and the evidence including inferred strokes."""
+    evidence = _infer_hits(sorted(events, key=lambda e: e.frame))
+    return _winner(evidence), evidence
+
+
+def _winner(events: list[Event]) -> str | None:
     hits = [i for i, e in enumerate(events) if e.kind in ("hit", "serve")]
     if not hits:
         return None

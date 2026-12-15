@@ -5,3 +5,7 @@ __pycache__
 .venv
 /kaggle/build/
 /kaggle/build_detect/
+/viewer/node_modules/
+/viewer/dist/
+/reports/match/
+/reel.mp4
