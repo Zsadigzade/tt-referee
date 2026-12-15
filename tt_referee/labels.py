@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PIL import Image
 
-FULL_W = 1920  # OpenTTGames videos and ball_markup are 1920x1080; masks are downscaled
+FULL_W, FULL_H = 1920, 1080  # OpenTTGames videos and ball_markup; masks are downscaled
 BALL_WINDOW = 4  # frames to look either side when the ball is absent at an event
 
 # ending kind -> does the side in the prefix (who caused the ending) win the point?
@@ -68,6 +68,14 @@ def net_x(name: str, root: Path = Path("data")) -> float:
     if not xs:
         raise ValueError(f"no table pixels in {masks[0]}")
     return (sum(xs) / len(xs) + 0.5) * FULL_W / w
+
+
+def table_box(name: str, root: Path = Path("data")) -> tuple[float, float, float, float]:
+    """Left, top, right, bottom of the table in the first mask, in full-res pixels."""
+    masks = sorted((root / "markup" / name / "segmentation_masks").glob("*.png"), key=lambda p: int(p.stem))
+    with Image.open(masks[0]) as im:
+        box = im.convert("RGB").getchannel("R").point(lambda v: 255 * (v > 127)).getbbox()
+        return tuple(v * full / size for v, full, size in zip(box, (FULL_W, FULL_H) * 2, im.size * 2))
 
 
 def _ball_x(ball: dict, frame: int) -> float | None:

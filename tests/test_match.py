@@ -31,6 +31,16 @@ def test_inferred_evidence_and_unknown_point():
     assert "truth" not in first
 
 
+def test_video_without_labels_is_cut_automatically(tmp_path):
+    # serve from the left, bounce left at 20 and right at 65, then the ball leaves
+    track = {f: (400 + 12*f, 500 - 4*min(abs(f-20), abs(f-65)), 1) for f in range(91)}
+    data = match.build("phone", track, tmp_path, table=(300, 300, 1580, 700))
+    rally, = data["rallies"]
+    assert (rally["start"], rally["server"], rally["predicted"]) == (6, "left", "left")
+    assert rally["score"]["left"] == 1 and "truth" not in rally and data["message"].startswith("1 rallies")
+    assert match.build("phone", track, tmp_path, table=(300, 300, 1000, 700))["rallies"] == []  # floor
+
+
 def test_reel_commands(tmp_path):
     data = dict(fps=10, rallies=[dict(start=2, end=9, predicted="left"),
                                 dict(start=20, end=29, predicted="right")])

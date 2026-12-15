@@ -55,6 +55,23 @@ def cmd_eval_detect(args) -> None:
     print(f"\nwrote {out}")
 
 
+def cmd_eval_auto(args) -> None:
+    r = evaluate.auto(args.names or [n for n in download.NAMES if n.startswith("game_")])
+    print(f"{'video':<12}{'rallies':>8}{'found':>7}{'correct':>9}{'lets':>6}{'extra':>7}")
+    for name, v in [*r["by_video"].items(), ("all", r)]:
+        print(f"{name:<12}{v['total']:>8}{v['found']:>7}{v['correct']:>9}{v['let']:>6}{v['extra']:>7}")
+    out = Path("reports/auto.json")
+    out.write_text(json.dumps(r, indent=1) + "\n")
+    print(f"\nwinner right in {r['accuracy']:.1%} of labelled rallies; wrote {out}")
+
+
+def _table(text: str) -> tuple[float, ...]:
+    box = tuple(float(v) for v in text.split(","))
+    if len(box) != 4 or not (box[0] < box[2] and box[1] < box[3]):
+        raise argparse.ArgumentTypeError("expected left,top,right,bottom in pixels")
+    return box
+
+
 def cmd_bench(args) -> None:
     import cv2
     import numpy as np
@@ -95,7 +112,7 @@ def cmd_bench(args) -> None:
 def cmd_match(args) -> None:
     from .match import from_file
 
-    match = from_file(args.name, args.detections)
+    match = from_file(args.name, args.detections, fps=args.fps, table=args.table)
     out = args.out or Path("reports/match") / f"{args.name}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(match, indent=2) + "\n", encoding="utf-8")
@@ -140,6 +157,9 @@ def main() -> None:
     detect = sub.add_parser("eval-detect", help="score ball detections; writes reports/detect.json")
     detect.add_argument("names", nargs="*", help="default: test_1 through test_7")
     detect.set_defaults(func=cmd_eval_detect)
+    auto = sub.add_parser("eval-auto", help="cut and judge whole videos without labels; writes reports/auto.json")
+    auto.add_argument("names", nargs="*", help="default: game_1 through game_5")
+    auto.set_defaults(func=cmd_eval_auto)
     b = sub.add_parser("bench", help="decode, model (GPU and CPU) and end-to-end speed; needs the [detect] extra")
     b.add_argument("--video", type=Path, default=Path("data/videos/test_2.mp4"))
     b.add_argument("--frames", type=int, default=1200)
@@ -150,6 +170,9 @@ def main() -> None:
     m.add_argument("name")
     m.add_argument("--detections", type=Path)
     m.add_argument("--out", type=Path)
+    m.add_argument("--fps", type=float, default=120)
+    m.add_argument("--table", type=_table, metavar="L,T,R,B",
+                   help="table box in video pixels, for videos without labels")
     m.set_defaults(func=cmd_match)
     r = sub.add_parser("reel", help="cut a highlight reel with ffmpeg")
     r.add_argument("name")

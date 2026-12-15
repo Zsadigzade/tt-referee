@@ -236,6 +236,30 @@ Both rules come from the errors on game_1..game_5 only; test_1..test_7 were scor
 - Left on the training set: 8 rallies. Three need a better ending cut or label (game_4 41621, game_5 42985, and
   game_1 58, which starts mid-rally); the rest have a wrong or missing event near the end.
 
+### Without labels: automatic rallies (2026-12-15)
+
+`python -m tt_referee eval-auto` finds the rallies from the ball alone (`tt_referee/cut.py`), judges them and
+compares with the labels. Tuned on game_1..5; test_1..7 scored once, after the settings were frozen.
+
+| set | labelled rallies | found | right winner | extra cuts | cuts at a let |
+|---|---|---|---|---|---|
+| game_1..5 | 218 | 205 | **185 (84.9%)** | 18 | 5 |
+| test_1..7 | 57 | 52 | **49 (86.0%)** | 2 | 4 |
+
+Only rallies with a labelled serve count, so the totals are 4 and 1 lower than above.
+
+- Start: a serve bounces on the server's side, then on the other side, within half a second. Between points players
+  pass the ball back the same way, but slower and with no reply; that rule cuts the extra cuts from 51 to 18.
+- End: the first event that decides the point (out, net, second bounce), or one second with no event. Ending on
+  silence alone gave 157 right winners on game_1..5, because touches after the point counted.
+- Floor: bounces outside the table box are dropped. On game_1..5 that removes 49 of 109 false bounces and 5 of 1,206
+  real ones, and lifts right winners from 160 to 185. The box comes from the dataset's masks; for your own video
+  pass `match NAME --table L,T,R,B`.
+- The 18 serves not found (both sets): 9 have a serve bounce the detector missed, 5 never bounce on the far side
+  (net or long), 4 have bounces just outside the 38-60 frame window. The window was not widened for them.
+- 10 of the 18 extra cuts on game_1..5 are in game_3. Seven of those start inside a labelled "rally" of 15 to 47
+  seconds, which probably holds several points, so they may be right. Not checked on video.
+
 ### Results with the trained detector (2026-12-14, before the rules above)
 
 `eval-detect` on test_1..test_7 (6,836 labelled visible balls; `reports/detect.json`):
@@ -310,9 +334,10 @@ curl -o match.json http://127.0.0.1:8000/jobs/JOB_ID/match
 ```
 
 The filename stem selects local labels, so use the original name only for the corresponding clip.
-Videos without labels have no rally cuts yet. Until the automatic cutter exists, their match JSON
-contains raw events (assuming a centred net), a message and an empty rally list. Uploads and
-intermediate tracks are temporary. Results remain in memory until the server stops.
+Videos without labels are cut automatically; their match JSON has no `truth`, and also contains all events and a
+message. Uploads have no table box yet, so the net is assumed mid-picture and floor bounces count: expect worse
+results than above. The numbers above are for 120 fps; slower video is not tested. Uploads and intermediate
+tracks are temporary. Results remain in memory until the server stops.
 
 ## Credits
 

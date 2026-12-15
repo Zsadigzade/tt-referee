@@ -7,8 +7,8 @@ from math import hypot
 from pathlib import Path
 from statistics import median, quantiles
 
-from . import judge, labels
-from .events import rally_events, read_track
+from . import cut, judge, labels
+from .events import from_track, rally_events, read_track
 
 BOUNCE_TOLERANCE = 3  # maximum frame difference for a bounce match
 
@@ -25,6 +25,39 @@ def oracle(names: list[str], root: Path = Path("data")) -> dict:
 def end_to_end(names: list[str], root: Path = Path("data")) -> dict:
     """Use labelled serve/ending frames to cut rallies and the labelled serve frame and server to judge."""
     return _evaluate(names, root, tracks=True)
+
+
+def auto(names: list[str], root: Path = Path("data"), fps: float = 120) -> dict:
+    """Cut and judge whole videos without labels, then compare with the labelled rallies.
+
+    Counts labelled rallies whose serve is labelled. A cut finds one if it starts within half a second of
+    it. Other cuts between the first and last label are `let` (at another labelled serve) or `extra`.
+    """
+    by_video, errors = {}, []
+    for name in names:
+        ball, box = read_track(root / "detections" / f"{name}.json"), labels.table_box(name, root)
+        events = cut.on_table(from_track(ball, labels.net_x(name, root), fps), ball, box)
+        truth = labels.load_video(name, root)
+        serves = [e.frame for e in labels._events(name, root) if e.kind == "serve"]
+        near = fps / 2
+        cuts = [r for r in cut.rallies(events, fps) if truth[0].start - near <= r[0].frame <= truth[-1].end]
+        v = by_video[name] = {"total": 0, "found": 0, "correct": 0, "let": 0, "extra": 0}
+        for rally in (r for r in truth if r.server):
+            v["total"] += 1
+            mine = next((r for r in cuts if abs(r[0].frame - rally.start) <= near), None)
+            winner = None
+            if mine:
+                cuts.remove(mine)
+                v["found"] += 1
+                winner = judge.rally_winner(mine)
+            v["correct"] += winner == rally.truth_winner
+            if winner != rally.truth_winner:
+                errors.append({"video": name, "start": rally.start, "end": rally.end, "ending": rally.ending,
+                               "truth": rally.truth_winner, "predicted": winner, "found": bool(mine)})
+        for r in cuts:
+            v["let" if any(abs(r[0].frame - f) <= near for f in serves) else "extra"] += 1
+    total = {k: sum(v[k] for v in by_video.values()) for k in ("total", "found", "correct", "let", "extra")}
+    return {**total, "accuracy": accuracy_of(total["correct"], total["total"]), "by_video": by_video, "errors": errors}
 
 
 def _detection_stats(labelled, visible, false_positive, errors, tol):
