@@ -311,7 +311,8 @@ python -m tt_referee match test_1 --detections data/detections/test_1.json --out
 python -m tt_referee reel test_1 --video data/videos/test_1.mp4 --side left --pad 0.5 --out reel.mp4
 ```
 
-Match files use zero-based frames at 120 fps for saved detections. As in eval-e2e, labels supply
+Match files use zero-based frames. The frame rate is 120 for the OpenTTGames videos; for your own video it is read from
+data/videos/NAME.mp4, or stated with `--fps` (also in `eval-e2e` and `eval-auto`). As in eval-e2e, labels supply
 rally boundaries and serves. The scoreboard counts predicted points and skips unknown winners.
 Players change ends after every game, so points and games belong to the player now on that side. The game_2 labels
 agree: the right side opens the play after each of the four long breaks. The extra change of ends at 5 points in a

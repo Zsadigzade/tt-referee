@@ -8,7 +8,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import download, evaluate
+from . import download, evaluate, labels
 
 
 def cmd_download(args) -> None:
@@ -20,7 +20,8 @@ def _row(label: str, total: int, judged: int, correct: int) -> str:
 
 
 def cmd_eval(args) -> None:
-    r = args.evaluate(args.names or download.NAMES)
+    stated = {"stated_fps": args.fps} if "fps" in args else {}
+    r = args.evaluate(args.names or download.NAMES, **stated)
     print(f"{'video':<12}{'total':>6}{'judged':>8}{'correct':>9}{'accuracy':>10}")
     for name, v in r["by_video"].items():
         print(_row(name, v["total"], v["judged"], v["correct"]))
@@ -56,7 +57,7 @@ def cmd_eval_detect(args) -> None:
 
 
 def cmd_eval_auto(args) -> None:
-    r = evaluate.auto(args.names or [n for n in download.NAMES if n.startswith("game_")])
+    r = evaluate.auto(args.names or [n for n in download.NAMES if n.startswith("game_")], stated_fps=args.fps)
     print(f"{'video':<12}{'rallies':>8}{'found':>7}{'correct':>9}{'lets':>6}{'extra':>7}")
     for name, v in [*r["by_video"].items(), ("all", r)]:
         print(f"{name:<12}{v['total']:>8}{v['found']:>7}{v['correct']:>9}{v['let']:>6}{v['extra']:>7}")
@@ -133,7 +134,7 @@ def cmd_reel(args) -> None:
     from .reel import render
 
     path = Path("reports/match") / f"{args.name}.json"
-    match = json.loads(path.read_text(encoding="utf-8")) if path.exists() else from_file(args.name)
+    match = json.loads(path.read_text(encoding="utf-8")) if path.exists() else from_file(args.name, video=args.video)
     try:
         render(match, args.video, args.out, args.side, args.pad)
     except ValueError as exc:
@@ -160,12 +161,14 @@ def main() -> None:
     o.set_defaults(func=cmd_eval, evaluate=evaluate.oracle)
     e = sub.add_parser("eval-e2e", help="judge rallies from detections; writes reports/e2e.json")
     e.add_argument("names", nargs="*", help="default: all 12 videos")
+    e.add_argument("--fps", type=_fps, help="filming rate of your own videos; default: read from the video")
     e.set_defaults(func=cmd_eval, evaluate=evaluate.end_to_end)
     detect = sub.add_parser("eval-detect", help="score ball detections; writes reports/detect.json")
     detect.add_argument("names", nargs="*", help="default: test_1 through test_7")
     detect.set_defaults(func=cmd_eval_detect)
     auto = sub.add_parser("eval-auto", help="cut and judge whole videos without labels; writes reports/auto.json")
     auto.add_argument("names", nargs="*", help="default: game_1 through game_5")
+    auto.add_argument("--fps", type=_fps, help="filming rate of your own videos; default: read from the video")
     auto.set_defaults(func=cmd_eval_auto)
     b = sub.add_parser("bench", help="decode, model (GPU and CPU) and end-to-end speed; needs the [detect] extra")
     b.add_argument("--video", type=Path, default=Path("data/videos/test_2.mp4"))
@@ -177,7 +180,7 @@ def main() -> None:
     m.add_argument("name")
     m.add_argument("--detections", type=Path)
     m.add_argument("--out", type=Path)
-    m.add_argument("--fps", type=_fps, default=120, help="playback rate of the video file")
+    m.add_argument("--fps", type=_fps, help="playback rate; default: read from data/videos/NAME.mp4")
     m.add_argument("--capture-fps", type=_fps, help="rate it was filmed at, if the file is slow motion")
     m.add_argument("--table", type=_table, metavar="L,T,R,B",
                    help="table box in video pixels, for videos without labels")
@@ -193,7 +196,10 @@ def main() -> None:
     s.add_argument("--port", type=int, default=8000)
     s.set_defaults(func=cmd_serve)
     args = p.parse_args()
-    args.func(args)
+    try:
+        args.func(args)
+    except labels.VideoError as exc:
+        raise SystemExit(str(exc)) from exc
 
 
 if __name__ == "__main__":

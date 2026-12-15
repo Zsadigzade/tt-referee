@@ -69,7 +69,7 @@ def test_net_cord_is_not_a_bounce():
 def test_end_to_end(monkeypatch):
     tmp_path = Path("missing-fixture")
     with pytest.raises(FileNotFoundError, match="tiny.json"):
-        evaluate.end_to_end(["tiny"], tmp_path)
+        evaluate.end_to_end(["tiny"], tmp_path, 120)
 
     points = track("bounce")
     points.update({f + 50: p for f, p in track("bounce").items()})
@@ -81,7 +81,7 @@ def test_end_to_end(monkeypatch):
     ]
     monkeypatch.setattr(labels, "load_video", lambda name, root: rallies)
     monkeypatch.setattr(labels, "net_x", lambda name, root: 960)
-    result = evaluate.end_to_end(["tiny"], tmp_path)
+    result = evaluate.end_to_end(["tiny"], tmp_path, 120)
     assert result["total"] == result["correct"] == 2
     assert result["bounce_precision"] == 1/2
     assert result["bounce_recall"] == 1/3

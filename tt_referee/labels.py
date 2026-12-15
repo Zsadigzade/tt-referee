@@ -12,6 +12,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from .download import NAMES
+
 FULL_W, FULL_H = 1920, 1080  # OpenTTGames videos and ball_markup; masks are downscaled
 BALL_WINDOW = 4  # frames to look either side when the ball is absent at an event
 
@@ -22,6 +24,27 @@ ENDINGS = {
 }
 # labels in the extended files that are not strokes or endings; bounce/net come from markup
 IGNORED = {"bounce", "net", "empty_event", "point"}
+
+
+class VideoError(ValueError):
+    """The message is shown to the user."""
+
+
+def frame_rate(name: str, root: Path = Path("data"), video: Path | None = None) -> float:
+    """Frames per second: 120 for the OpenTTGames videos, otherwise read from the video file."""
+    if name in NAMES:
+        return 120
+    video = video or root / "videos" / f"{name}.mp4"
+    if not video.is_file():
+        raise VideoError(f"The frame rate of {name} is unknown: there is no {video.as_posix()}. State it with --fps.")
+    import cv2
+
+    cap = cv2.VideoCapture(str(video))
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    cap.release()
+    if not fps > 0:
+        raise VideoError(f"Cannot read the frame rate of {video.as_posix()}. State it with --fps.")
+    return fps
 
 
 @dataclass(frozen=True)

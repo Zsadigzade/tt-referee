@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from tt_referee import __main__, labels, match, reel
+from tt_referee import __main__, evaluate, labels, match, reel
 
 
 def test_labelled_match(monkeypatch, tmp_path):
@@ -93,3 +93,41 @@ def test_match_command_takes_the_capture_rate(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr("sys.argv", argv)
     __main__.main()
     assert "Warning: 30 frames" in capsys.readouterr().out
+
+
+def small_video(path, size=(64, 48), fps=30):
+    cv2 = pytest.importorskip("cv2")
+    import numpy as np
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, size)
+    out.write(np.zeros((size[1], size[0], 3), np.uint8))
+    out.release()
+
+
+def test_match_reads_the_frame_rate_or_asks_for_it(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "ball.json").write_text("{}")
+    monkeypatch.setattr("sys.argv", ["tt_referee", "match", "phone", "--detections", "ball.json"])
+    with pytest.raises(SystemExit, match="frame rate of phone is unknown.*--fps"):
+        __main__.main()
+    small_video(tmp_path / "data/videos/phone.mp4")
+    assert match.from_file("phone", tmp_path / "ball.json")["fps"] == 30
+    assert match.from_file("game_1", tmp_path / "ball.json")["fps"] == 120
+
+
+@pytest.mark.parametrize("stated,used", [(None, 30), (240, 240)])
+def test_evaluation_uses_the_video_or_stated_rate(monkeypatch, tmp_path, stated, used):
+    small_video(tmp_path / "videos/phone.mp4")
+    seen = []
+    rally = labels.Rally("phone", 0, 20, "left", "out", "right", ())
+    monkeypatch.setattr(evaluate, "read_track", lambda *_: {})
+    monkeypatch.setattr(evaluate, "rally_events", lambda *args: seen.append(args[-1]) or [])
+    monkeypatch.setattr(evaluate, "from_track", lambda *args: seen.append(args[-1]) or [])
+    monkeypatch.setattr(labels, "load_video", lambda *_: [rally])
+    monkeypatch.setattr(labels, "_events", lambda *_: [])
+    monkeypatch.setattr(labels, "net_x", lambda *_: 960)
+    monkeypatch.setattr(labels, "table_box", lambda *_: BOX)
+    evaluate.end_to_end(["phone"], tmp_path, stated)
+    evaluate.auto(["phone"], tmp_path, stated)
+    assert seen == [used, used]

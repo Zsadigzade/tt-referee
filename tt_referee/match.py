@@ -87,5 +87,7 @@ def build(name: str, track: events.Track, root: Path = Path("data"), fps: float 
     return result
 
 
-def from_file(name: str, detections: Path | None = None, **kwargs) -> dict:
-    return build(name, events.read_track(detections or Path("data/detections") / f"{name}.json"), **kwargs)
+def from_file(name: str, detections: Path | None = None, fps: float | None = None, video: Path | None = None,
+              **kwargs) -> dict:
+    track = events.read_track(detections or Path("data/detections") / f"{name}.json")
+    return build(name, track, fps=fps or labels.frame_rate(name, video=video), **kwargs)

@@ -22,12 +22,12 @@ def oracle(names: list[str], root: Path = Path("data")) -> dict:
     return _evaluate(names, root, tracks=False)
 
 
-def end_to_end(names: list[str], root: Path = Path("data")) -> dict:
+def end_to_end(names: list[str], root: Path = Path("data"), stated_fps: float | None = None) -> dict:
     """Use labelled serve/ending frames to cut rallies and the labelled serve frame and server to judge."""
-    return _evaluate(names, root, tracks=True)
+    return _evaluate(names, root, tracks=True, stated_fps=stated_fps)
 
 
-def auto(names: list[str], root: Path = Path("data"), fps: float = 120) -> dict:
+def auto(names: list[str], root: Path = Path("data"), stated_fps: float | None = None) -> dict:
     """Cut and judge whole videos without labels, then compare with the labelled rallies.
 
     Counts labelled rallies whose serve is labelled. A cut finds one if it starts within half a second of
@@ -35,6 +35,7 @@ def auto(names: list[str], root: Path = Path("data"), fps: float = 120) -> dict:
     """
     by_video, errors = {}, []
     for name in names:
+        fps = stated_fps or labels.frame_rate(name, root)
         ball, box = read_track(root / "detections" / f"{name}.json"), labels.table_box(name, root)
         events = cut.on_table(from_track(ball, labels.net_x(name, root), fps), ball, box)
         truth = labels.load_video(name, root)
@@ -111,7 +112,7 @@ def _matches(predicted, truth):
     return matched
 
 
-def _evaluate(names, root, tracks):
+def _evaluate(names, root, tracks, stated_fps=None):
     matched = predicted = labelled = 0
     by_ending: dict[str, dict[str, int]] = {}
     by_video: dict[str, dict[str, float]] = {}
@@ -121,11 +122,12 @@ def _evaluate(names, root, tracks):
             path = root / "detections" / f"{name}.json"
             ball = read_track(path)
             nx = labels.net_x(name, root)
+            fps = stated_fps or labels.frame_rate(name, root)
         v = by_video[name] = {"total": 0, "judged": 0, "correct": 0}
         for r in labels.load_video(name, root):
             events = r.events
             if tracks:
-                events = rally_events(ball, nx, r.start, r.end, r.server)
+                events = rally_events(ball, nx, r.start, r.end, r.server, fps)
                 found = [e.frame for e in events if e.kind == "bounce"]
                 truth = sorted(e.frame for e in r.events if e.kind == "bounce")
                 matched += _matches(found, truth)
