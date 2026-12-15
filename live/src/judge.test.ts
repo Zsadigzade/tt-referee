@@ -69,10 +69,10 @@ describe("judge (synthetic)", () => {
 
 // Parity with Python: needs `python scripts/export_parity.py` output (gitignored, from the CC BY-NC-SA data).
 const PARITY = new URL("../parity/", import.meta.url);
-const names = [1, 2, 3, 4, 5, 6, 7].map((i) => `test_${i}`)
+const names = [...[1, 2, 3, 4, 5, 6, 7].map((i) => `test_${i}`), ...[1, 2, 3, 4, 5].map((i) => `game_${i}`)]
   .filter((n) => existsSync(new URL(`${n}.json`, PARITY)));
 
-describe.skipIf(!names.length)("parity with Python on test_1..7 detections", () => {
+describe.skipIf(!names.length)("parity with Python on saved detections", () => {
   it.each(names)("%s: identical events and winners", (name) => {
     const ref = JSON.parse(readFileSync(new URL(`${name}.json`, PARITY), "utf8"));
     const track: Track = new Map(Object.entries(ref.track as Record<string, [number, number, number]>)
