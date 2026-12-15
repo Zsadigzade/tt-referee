@@ -9,3 +9,7 @@ __pycache__
 /viewer/dist/
 /reports/match/
 /reel.mp4
+/live/node_modules/
+/live/dist/
+/live/parity/
+/live/.agreement/
