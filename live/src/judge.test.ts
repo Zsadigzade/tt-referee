@@ -38,6 +38,12 @@ describe("fromTrack (synthetic)", () => {
     const t = path([[0, 200, 400], [10, 600, 700], [20, 1000, 400]]); // the same rally at 30 fps
     expect(fromTrack(t, 960, 30)).toEqual([ev(10, "bounce", "left")]);
   });
+
+  it("phone frame rate still sees turns", () => {
+    // a serve at 30 fps with flat bounces: left, right 13 frames later, then the return stroke
+    const t = path([[0, 300, 500], [4, 500, 516], [10, 900, 492], [17, 1300, 520], [24, 1600, 496], [34, 1000, 456]]);
+    expect(fromTrack(t, 960, 30)).toEqual([ev(4, "bounce", "left"), ev(17, "bounce", "right"), ev(24, "hit", "right")]);
+  });
 });
 
 describe("judge (synthetic)", () => {

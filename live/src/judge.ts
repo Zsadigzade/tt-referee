@@ -75,8 +75,8 @@ function smooth(values: number[], radius: number): number[] {
 
 /** Hits (horizontal reversals) and bounces (lowest points) in each path. */
 export function fromTrack(track: Track, netX: number, fps = 120): Event[] {
-  const radius = Math.max(1, pyRound(fps * SMOOTH_RADIUS));
-  const step = Math.max(1, pyRound(fps * LOOK));
+  const radius = pyRound(fps * SMOOTH_RADIUS);
+  const step = Math.max(2, pyRound(fps * LOOK)); // at 30 fps a 1-frame look sees too little motion
   const events: Event[] = [];
   for (const [start, points] of segments(track, MAX_SPEED / fps)) {
     const xs = smooth(points.map((p) => p[0]), radius);
