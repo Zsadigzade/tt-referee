@@ -3,6 +3,7 @@
 Writes live/parity/NAME.json (gitignored; derived from CC BY-NC-SA data, never commit it):
 {name, fps, net_x, track, events (from_track on the whole track), rallies: [{start, end, server, winner, evidence}],
  table, auto: [match.build without labels, on every frame and on every 2nd and 4th (60 and 30 fps)]}
+and live/parity/score.json: score.timeline for random matches, [{first, winners, states}].
 
     python scripts/export_parity.py --data C:/path/to/tt-referee/data test_1 test_2 ...
 """
@@ -10,9 +11,11 @@ Writes live/parity/NAME.json (gitignored; derived from CC BY-NC-SA data, never c
 import argparse
 import json
 import os
+import random
+from dataclasses import asdict
 from pathlib import Path
 
-from tt_referee import events, judge, labels, match
+from tt_referee import events, judge, labels, match, score
 
 
 def _ev(e: labels.Event) -> dict:
@@ -33,6 +36,14 @@ def export(name: str, root: Path, fps: float = 120) -> dict:
                 events=[_ev(e) for e in events.from_track(track, nx, fps)], rallies=rallies, table=table, auto=auto)
 
 
+def scores() -> list[dict]:
+    rng, out = random.Random(0), []
+    for _ in range(40):
+        first, winners = rng.choice(score.SIDES), rng.choices(score.SIDES, k=150)
+        out.append(dict(first=first, winners=winners, states=[asdict(s) for s in score.timeline(first, winners)]))
+    return out
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("names", nargs="*", default=[f"test_{i}" for i in range(1, 8)])
@@ -40,6 +51,7 @@ def main() -> None:
     p.add_argument("--out", type=Path, default=Path(__file__).resolve().parents[1] / "live" / "parity")
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "score.json").write_text(json.dumps(scores()))
     for name in args.names:
         result = export(name, args.data)
         (args.out / f"{name}.json").write_text(json.dumps(result))
