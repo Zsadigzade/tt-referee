@@ -18,7 +18,7 @@ def TestClient(application):
 
 
 def empty(path, progress):
-    return {}, 120, 1920
+    return {}, 120, 1920, 1080
 
 
 @pytest.mark.parametrize("labelled", [True, False])
@@ -29,7 +29,7 @@ def test_upload(tmp_path, monkeypatch, labelled):
         paths.append(path)
         assert path.read_bytes() == b"fake"
         progress(0.5)
-        return {i: (i*4, 100-5*abs(i-10), 1) for i in range(21)}, 120, 200
+        return {i: (i*4, 100-5*abs(i-10), 1) for i in range(21)}, 120, *((1920, 1080) if labelled else (200, 112))
 
     if labelled:
         (tmp_path / "extended").mkdir()
@@ -83,10 +83,10 @@ def test_app_loads_the_trained_model(tmp_path, monkeypatch):
 
     def fake(video, det, out, progress):
         out.write_text("{}")
-        return 120, 1920
+        return 120, 1920, 1080
 
     monkeypatch.setattr(detector, "run_video", fake)
-    assert app.detect(tmp_path / "upload.mp4", None) == ({}, 120, 1920)
+    assert app.detect(tmp_path / "upload.mp4", None) == ({}, 120, 1920, 1080)
     assert loaded == [tmp_path / "wasb.xml"]
 
 
@@ -122,7 +122,7 @@ def test_full_queue_refuses_uploads_and_still_answers(tmp_path, monkeypatch):
 
     def slow(path, progress):
         gate.wait(30)
-        return {}, 120, 1920
+        return {}, 120, 1920, 1080
 
     def post():
         return client.post("/jobs", files={"video": ("a.mp4", b"x")}).status_code
@@ -148,8 +148,17 @@ def test_upload_states_the_capture_rate(tmp_path):
         response = client.post("/jobs", files={"video": ("phone.mp4", b"x")}, data=data)
         return client.get(f"/jobs/{response.json()['id']}/match").json() if response.status_code == 202 else response
 
-    with TestClient(create_app(lambda *_: (track, 30, 1920), tmp_path, tmp_path / "none")) as client:
+    with TestClient(create_app(lambda *_: (track, 30, 1920, 1080), tmp_path, tmp_path / "none")) as client:
         assert post()["rallies"] == [] and "Warning" in post()["message"]
         stated = post(capture_fps="120")
         assert len(stated["rallies"]) == 1 and stated["fps"] == 30
         assert {post(capture_fps=bad).status_code for bad in ("0", "nan", "inf", "fast")} == {422}
+
+
+def test_labels_refuse_another_video_size(tmp_path):
+    (tmp_path / "extended").mkdir()
+    (tmp_path / "extended/demo.json").write_text("{}")
+    with TestClient(create_app(lambda *_: ({}, 120, 1280, 720), tmp_path, tmp_path / "none")) as client:
+        job = client.post("/jobs", files={"video": ("demo.mp4", b"x")}).json()["id"]
+        state = client.get("/jobs/" + job).json()
+    assert state["status"] == "failed" and "1920x1080" in state["error"] and "1280x720" in state["error"]

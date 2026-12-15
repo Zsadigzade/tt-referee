@@ -57,7 +57,7 @@ def _score(cuts: list[tuple[int, int, str | None, list[labels.Event]]]) -> list[
 
 def build(name: str, track: events.Track, root: Path = Path("data"), fps: float = 120,
           width: int = labels.FULL_W, table: tuple[float, float, float, float] | None = None,
-          capture_fps: float | None = None) -> dict:
+          capture_fps: float | None = None, height: int = labels.FULL_H) -> dict:
     """`table` is the table box (left, top, right, bottom) in video pixels, for videos without labels.
 
     `fps` is the file's rate. `capture_fps` is the rate it was filmed at, if that differs (slow motion).
@@ -78,6 +78,7 @@ def build(name: str, track: events.Track, root: Path = Path("data"), fps: float 
                               + ("" if table else " No table position given, so the net is assumed mid-picture"
                                                   " and floor bounces count."))
         return result
+    labels.check_size(name, width, height)
     truth = labels.load_video(name, root)
     cuts = [(r.start, r.end, r.server) for r in truth]
     rallies = build_rallies(track, labels.net_x(name, root), cuts, rate)

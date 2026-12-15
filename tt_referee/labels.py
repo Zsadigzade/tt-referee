@@ -30,6 +30,21 @@ class VideoError(ValueError):
     """The message is shown to the user."""
 
 
+def _header(video: Path) -> tuple[float, int, int]:
+    import cv2
+
+    cap = cv2.VideoCapture(str(video))
+    fps, w, h = (cap.get(p) for p in (cv2.CAP_PROP_FPS, cv2.CAP_PROP_FRAME_WIDTH, cv2.CAP_PROP_FRAME_HEIGHT))
+    cap.release()
+    return fps, int(w), int(h)
+
+
+def check_size(name: str, width: int, height: int) -> None:
+    if (width, height) != (FULL_W, FULL_H):
+        raise VideoError(f"The labels of {name} need a {FULL_W}x{FULL_H} video, but this one is {width}x{height}. "
+                         "Use the original video, or rename the file to process it without labels.")
+
+
 def frame_rate(name: str, root: Path = Path("data"), video: Path | None = None) -> float:
     """Frames per second: 120 for the OpenTTGames videos, otherwise read from the video file."""
     if name in NAMES:
@@ -37,11 +52,7 @@ def frame_rate(name: str, root: Path = Path("data"), video: Path | None = None) 
     video = video or root / "videos" / f"{name}.mp4"
     if not video.is_file():
         raise VideoError(f"The frame rate of {name} is unknown: there is no {video.as_posix()}. State it with --fps.")
-    import cv2
-
-    cap = cv2.VideoCapture(str(video))
-    fps = cap.get(cv2.CAP_PROP_FPS)
-    cap.release()
+    fps = _header(video)[0]
     if not fps > 0:
         raise VideoError(f"Cannot read the frame rate of {video.as_posix()}. State it with --fps.")
     return fps
@@ -81,6 +92,9 @@ def winner_from_ending(label: str) -> str:
 
 def net_x(name: str, root: Path = Path("data")) -> float:
     """Horizontal centre (mean x) of table pixels in the first mask, in full-res pixels."""
+    video = root / "videos" / f"{name}.mp4"
+    if name not in NAMES and video.is_file():  # without the video its size is unknown
+        check_size(name, *_header(video)[1:])
     masks = sorted((root / "markup" / name / "segmentation_masks").glob("*.png"), key=lambda p: int(p.stem))
     if not masks:
         raise FileNotFoundError(f"no segmentation masks for {name} under {root}")

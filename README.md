@@ -357,6 +357,8 @@ curl -o match.json http://127.0.0.1:8000/jobs/JOB_ID/match
 ```
 
 The filename stem selects local labels, so use the original name only for the corresponding clip.
+Labels need a 1920x1080 video; another size fails with a message. For `match` and the `eval-` commands, that check
+needs your video in data/videos.
 Videos without labels are cut automatically; their match JSON has no `truth`, and also contains all events and a
 message. Uploads have no table box yet, so the net is assumed mid-picture and floor bounces count: expect worse
 results than above. The numbers above are for 120 fps. With frames dropped from the same game_1..5 detections,

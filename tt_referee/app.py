@@ -14,7 +14,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import match
+from . import labels, match
 from .events import read_track
 
 MODEL = Path("data/models/wasb.xml")  # the trained detector; blurball.xml may hold random weights
@@ -33,10 +33,10 @@ def detect(video, progress):
     from .detector import Detector, run_video
 
     out = video.with_suffix(".json")
-    fps, width = run_video(video, Detector(MODEL), out, progress=progress)
-    if fps <= 0 or width <= 0:
+    fps, width, height = run_video(video, Detector(MODEL), out, progress=progress)
+    if min(fps, width, height) <= 0:
         raise ValueError("Invalid video metadata")
-    return read_track(out), fps, width
+    return read_track(out), fps, width, height
 
 
 def create_app(detector=detect, root=Path("data"), dist=Path("viewer/dist"),
@@ -69,14 +69,14 @@ def create_app(detector=detect, root=Path("data"), dist=Path("viewer/dist"),
         try:
             with folder, worker:
                 progress(0)
-                track, fps, width = detector(Path(folder.name) / "upload.mp4", progress)
+                track, fps, width, height = detector(Path(folder.name) / "upload.mp4", progress)
                 progress(1)
-                result = match.build(name, track, root, fps, width, capture_fps=capture_fps)
+                result = match.build(name, track, root, fps, width, capture_fps=capture_fps, height=height)
             results[job_id] = result
             jobs[job_id] = dict(status="done", progress=1)
         except Exception as exc:
             logging.exception("Video job %s failed", job_id)
-            error = (str(exc) if isinstance(exc, ModelMissing)
+            error = (str(exc) if isinstance(exc, (ModelMissing, labels.VideoError))
                      else "Processing failed. Check the video, model and server log.")
             jobs[job_id] = dict(status="failed", progress=jobs[job_id]["progress"], error=error)
 

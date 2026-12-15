@@ -131,3 +131,9 @@ def test_evaluation_uses_the_video_or_stated_rate(monkeypatch, tmp_path, stated,
     evaluate.end_to_end(["phone"], tmp_path, stated)
     evaluate.auto(["phone"], tmp_path, stated)
     assert seen == [used, used]
+
+
+def test_label_commands_refuse_another_video_size(monkeypatch, tmp_path):
+    small_video(tmp_path / "videos/phone.mp4")
+    with pytest.raises(ValueError, match="1920x1080.*64x48"):
+        labels.net_x("phone", tmp_path)

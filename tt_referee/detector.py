@@ -71,8 +71,8 @@ class Detector:
 
 
 def run_video(video: Path, det: Detector, out: Path, max_frames: int | None = None,
-              progress=None) -> tuple[float, int]:
-    """Write zero-based detections and return the video frame rate and width."""
+              progress=None) -> tuple[float, int, int]:
+    """Write zero-based detections and return the video frame rate, width and height."""
     # shortcut: synchronous inference, one triplet at a time; use AsyncInferQueue if end-to-end fps matters
     cap = cv2.VideoCapture(str(video))
     if not cap.isOpened():
@@ -80,12 +80,13 @@ def run_video(video: Path, det: Detector, out: Path, max_frames: int | None = No
     try:
         fps = cap.get(cv2.CAP_PROP_FPS)
         width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+        height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
         found = _detect_frames(cap, video, det, max_frames, progress)
     finally:
         cap.release()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(found))
-    return fps, width
+    return fps, width, height
 
 
 def _detect_frames(cap, video, det, max_frames, progress):
