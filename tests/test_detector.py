@@ -1,4 +1,6 @@
 import json
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -6,7 +8,40 @@ np = pytest.importorskip("numpy")
 cv2 = pytest.importorskip("cv2")
 ov = pytest.importorskip("openvino")
 
-from tt_referee.detector import Detector, run_video  # noqa: E402
+from tt_referee.__main__ import cmd_bench  # noqa: E402
+from tt_referee.detector import Detector, decode, run_video  # noqa: E402
+
+
+def test_decode_centroid_uses_zero_based_heatmap_coordinates():
+    logits = np.full((288, 512), -10, np.float32)
+    logits[71:74, 399:402] = 10
+    x, y, _ = decode(logits, 1080, 1920, 0.5)
+    assert (x, y) == pytest.approx((1500, 270))
+
+
+def test_read_failure_warns_and_stops_after_partial_triplet(monkeypatch, tmp_path, caplog):
+    cap = Mock()
+    cap.get.return_value = 8
+    cap.read.side_effect = [(True, object())] * 4 + [(False, None)]
+    monkeypatch.setattr(cv2, "VideoCapture", lambda path: cap)
+    det = Mock()
+    det.detect.side_effect = lambda chunk: [(1, 2, 3)] * len(chunk)
+    out = tmp_path / "det.json"
+    run_video(tmp_path / "broken.avi", det, out)
+    assert "Failed to read frame 4" in caplog.text
+    assert list(json.loads(out.read_text())) == ["0", "1", "2", "3"]
+    cap.release.assert_called_once()
+
+
+def test_bench_reports_cpu_fallback(monkeypatch, tmp_path, capsys):
+    cap = Mock()
+    cap.read.return_value = (True, None)
+    monkeypatch.setattr(cv2, "VideoCapture", lambda path: cap)
+    monkeypatch.setattr("tt_referee.detector.Detector", lambda path, device:
+                        SimpleNamespace(device="CPU", model=lambda x: None))
+    monkeypatch.setattr("tt_referee.detector.run_video", lambda *args, **kwargs: None)
+    cmd_bench(SimpleNamespace(video=tmp_path / "v.avi", model=None, frames=1, seconds=0.01))
+    assert "end-to-end run_video on CPU" in capsys.readouterr().out
 
 
 @pytest.fixture(scope="module")

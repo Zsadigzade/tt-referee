@@ -72,3 +72,9 @@ def test_duplicate_ending_one_frame_later_is_dropped():
     # real case: game_2 has right_winner at 76387 and again at 76388; fixture has 380 and 381
     rallies = load_video("noserve", FIX)
     assert [(r.start, r.end) for r in rallies] == [(150, 200), (250, 380)]
+
+
+def test_duplicate_ending_window_includes_two_frames_but_not_three(monkeypatch):
+    events = [Event(f, "ending", "right", "winner") for f in (100, 102, 103)]
+    monkeypatch.setattr("tt_referee.labels._events", lambda name, root: events)
+    assert [r.end for r in load_video("synthetic", FIX)] == [100, 103]

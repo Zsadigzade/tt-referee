@@ -8,6 +8,7 @@ heatmap-weighted centroid of the strongest blob, scaled back to video pixels.
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 
 import cv2
@@ -82,6 +83,9 @@ def run_video(video: Path, det: Detector, out: Path, max_frames: int | None = No
         for _ in range(n):
             ok, f = cap.read()
             if not ok:
+                failed = frame_no + len(chunk)
+                if failed < cap.get(cv2.CAP_PROP_FRAME_COUNT):
+                    logging.getLogger(__name__).warning("Failed to read frame %d of %s, stopping", failed, video)
                 break
             chunk.append(f)
         if not chunk:

@@ -22,6 +22,8 @@ uv run python scripts/export_blurball.py [--weights ckpt.pth]   # -> data/models
 uv run python -m tt_referee bench --video data/videos/test_2.mp4 --frames 1200
 ```
 
+Only `export` requires torch. For CPU-only export, use the commands above because `uv sync --extra export` can install CUDA dependencies.
+
 Downloads go to `data/` (gitignored, resumable: present files are skipped):
 `data/zips/{name}.zip`, `data/markup/{name}/` (unzipped), `data/extended/{name}.json`, `data/videos/{name}.mp4`.
 
@@ -64,8 +66,8 @@ The gain is small and mostly bookkeeping. Dropping the duplicate ending removes 
 denominator (267/280 is already 95.4%). The stroke inference adds one train rally (game_2 76088). On test it fixes
 one rally and breaks one, so it shows no test improvement.
 
-Leakage guard: the ending label (its side, kind and frame) is used only as the truth to score against, never to
-decide a winner (its frame only marks where the rally is cut); the fixes use only bounces, strokes and ball positions.
+The ending frame affects verdicts only through the rally window cut, which determines which events the judge sees.
+The ending side and kind supply the ground truth for scoring and are never passed to the judge.
 
 By ending, after the fixes:
 
@@ -127,8 +129,8 @@ All 14 Task 4 errors grouped by cause (one error can have two causes):
 - Fix 2 (`fix: judge rules for missing stroke labels`): two bounces in a row on opposite sides with no hit between
   them mean the player on the first bounce's side hit the ball, so the judge adds that hit. This fixes game_2
   76088 (train) and test_6 7053 (test). It breaks test_6 3028-3935: the labels show bounces at 3647 (left) and
-  3777 (right) and net events at 3836 and 3916 before `left_out` at 3935. This is likely ball movement after the
-  real point, which the rule reads as a left return. Not tuned away, since only test shows it.
+  3777 (right) and net events at 3836 and 3916 before `left_out` at 3935. The likely cause is that the rule
+  mistook ball movement after the point for a left return. We left the rule unchanged since only test shows it.
 - The rule's accuracy depends on where the rally window is cut. Here the cut is the ending label's frame, so
   events between the real end of the point and a late ending label become inferred hits. A detector pipeline has
   no label-placed cut: Task 7 must cut rallies on its own evidence, or report how much this costs.

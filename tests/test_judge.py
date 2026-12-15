@@ -28,7 +28,16 @@ def test_serve_own_side_then_opponent_side_is_legal():  # Review Focus 3
 
 
 def test_serve_landing_straight_on_opponent_side_is_a_fault():
-    assert rally_winner(ev(("serve", "right"), ("bounce", "left"))) == "left"
+    events = ev(("serve", "right"), ("bounce", "left"))
+    assert rally_winner(events) == "left"
+    assert _infer_hits(events + [Event(40, "bounce", "right")])[2] == Event(30, "hit", "left", "inferred")
+
+
+def test_net_crossing_between_serve_bounces_keeps_the_rally_live():
+    events = ev(("serve", "left"), ("bounce", "left"), ("net", None), ("bounce", "right"))
+    assert _infer_hits(events) == events
+    assert rally_winner(events) == "left"
+    assert rally_winner(events + [Event(50, "hit", "right"), Event(60, "bounce", "left")]) == "right"
 
 
 def test_serve_with_only_own_side_bounce_is_a_fault():

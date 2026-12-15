@@ -24,7 +24,8 @@ def _infer_hits(events: list[Event]) -> list[Event]:
             out.append(Event((prev.frame + e.frame) // 2, "hit", prev.side, "inferred"))
         out.append(e)
         if e.kind != "net":
-            serve_bounce = e.kind == "bounce" and prev is not None and prev.kind == "serve"
+            serve_bounce = (e.kind == "bounce" and prev is not None and prev.kind == "serve"
+                            and e.side is not None and e.side == prev.side)
             prev = e
     return out
 
