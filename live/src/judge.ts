@@ -6,7 +6,7 @@ export type Kind = "serve" | "hit" | "bounce" | "net";
 export interface Event { frame: number; kind: Kind; side: Side | null; detail?: string }
 export type Track = Map<number, [number, number, number]>; // frame -> (x, y, score), video pixels
 
-const MAX_GAP = 5; // maximum number of missing frames to interpolate
+export const MAX_GAP = 5; // maximum number of missing frames to interpolate
 const SMOOTH_RADIUS = 1 / 60; // seconds on either side of the moving average
 const LOOK = 1 / 30; // seconds over which to measure motion before and after a turn
 const MIN_MOVE = 3; // pixels of sustained motion needed to reject jitter
