@@ -1,11 +1,24 @@
+import tempfile
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 pytest.importorskip("fastapi")
 pytest.importorskip("multipart")
-from fastapi.testclient import TestClient
+from fastapi.testclient import TestClient as StarletteClient
 
 from tt_referee import app, labels
 from tt_referee.app import create_app
+
+
+def TestClient(application):
+    return StarletteClient(application, base_url="http://127.0.0.1:8000")
+
+
+def empty(path, progress):
+    return {}, 120, 1920
 
 
 @pytest.mark.parametrize("labelled", [True, False])
@@ -75,3 +88,54 @@ def test_app_loads_the_trained_model(tmp_path, monkeypatch):
     monkeypatch.setattr(detector, "run_video", fake)
     assert app.detect(tmp_path / "upload.mp4", None) == ({}, 120, 1920)
     assert loaded == [tmp_path / "wasb.xml"]
+
+
+@pytest.mark.parametrize("headers,code", [
+    ({"Host": "evil.example"}, 400),
+    ({"Origin": "http://evil.example"}, 403),
+    ({"Origin": "null"}, 403),
+    ({"Origin": "http://127.0.0.1:5173"}, 403),
+    ({"Origin": "http://127.0.0.1:8000"}, 202),
+    ({}, 202),
+])
+def test_only_the_local_page_may_upload(tmp_path, headers, code):
+    with TestClient(create_app(empty, tmp_path, tmp_path / "none")) as client:
+        response = client.post("/jobs", files={"video": ("a.mp4", b"x")}, headers=headers)
+    assert response.status_code == code
+
+
+def test_upload_size_cap(tmp_path):
+    with TestClient(create_app(empty, tmp_path, tmp_path / "none", max_upload=1000)) as client:
+        assert client.post("/jobs", files={"video": ("a.mp4", b"x" * 500)}).status_code == 202
+        assert client.post("/jobs", files={"video": ("a.mp4", b"x" * 2000)}).status_code == 413
+        head = b'--b\r\nContent-Disposition: form-data; name="video"; filename="a.mp4"\r\n\r\n'
+        chunks = iter([head, b"x" * 2000, b"\r\n--b--\r\n"])  # no Content-Length
+        response = client.post("/jobs", content=chunks, headers={"Content-Type": "multipart/form-data; boundary=b"})
+        assert response.status_code == 413
+
+
+def test_full_queue_refuses_uploads_and_still_answers(tmp_path, monkeypatch):
+    jobs = 40  # as many as there are worker threads, so a status request that needs one would hang
+    monkeypatch.setattr(app, "MAX_JOBS", jobs, raising=False)
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    gate = threading.Event()
+
+    def slow(path, progress):
+        gate.wait(30)
+        return {}, 120, 1920
+
+    def post():
+        return client.post("/jobs", files={"video": ("a.mp4", b"x")}).status_code
+
+    with TestClient(create_app(slow, tmp_path, tmp_path / "none")) as client, ThreadPoolExecutor(jobs + 2) as pool:
+        try:
+            waiting = [pool.submit(post) for _ in range(jobs)]
+            deadline = time.monotonic() + 10
+            while len(list(tmp_path.glob("*/upload.mp4"))) < jobs and time.monotonic() < deadline:
+                time.sleep(0.05)
+            assert pool.submit(client.get, "/jobs/unknown").result(5).status_code == 404
+            assert pool.submit(post).result(5) == 429
+        finally:
+            gate.set()
+        assert {w.result(20) for w in waiting} == {202}
+        assert post() == 202  # finished jobs free their places

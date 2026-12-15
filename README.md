@@ -342,6 +342,9 @@ The server listens only on 127.0.0.1 and serves viewer/dist at / if built. Use /
 the following commands to upload separately. Replace JOB_ID with the returned id and wait
 for status `done` before fetching the match. Progress runs from 0 to 1.
 
+Limits: 4 GB per upload (413), 5 running or waiting jobs (429). Requests from another website (a foreign `Origin` or
+`Host` header) are refused.
+
 ```
 curl -F "video=@data/videos/test_1.mp4" http://127.0.0.1:8000/jobs
 curl http://127.0.0.1:8000/jobs/JOB_ID
