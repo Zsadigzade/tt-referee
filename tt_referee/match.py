@@ -3,7 +3,8 @@
 {name: string, fps: number, rallies: [Rally]}
 Rally = {start: int, end: int, server: side|null, events: [Event],
          predicted: side|null, score: Score, truth?: side, correct?: bool}
-Event = {frame: int, kind: serve|hit|bounce, side: side|null, source: label|track|inferred}
+Event = {frame: int, kind: serve|hit|bounce|net (net = the ball touched the net), side: side|null,
+         source: label|track|inferred}
 Score = {left: int, right: int, games_left: int, games_right: int, server: side|null}
 Scores belong to the player now on that side: players change ends after each game, so the
 games swap sides. Scores follow predictions. Unknown points leave the score unchanged. If the opening
