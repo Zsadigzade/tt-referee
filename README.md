@@ -3,6 +3,84 @@
 A phone-video table tennis referee. R0 measures how well a rules-based rally judge scores points on the
 OpenTTGames dataset, before any own filming.
 
+## Status (2026-12-21)
+
+### What works
+
+- **Python pipeline:** ball detector (WASB model on OpenVINO) → ball events (bounce, stroke, net touch) →
+  automatic rally cutting → rules judge → ITTF score (game to 11, win by 2, serve changes, change of ends).
+- **Upload app** (`python -m tt_referee serve`): upload a 1920x1080 video, get the rallies, the winners and the score.
+- **Browser page** (`live/`): the same cutter, judge and score in TypeScript; the model runs in the browser
+  (onnxruntime-web). Python and the page give the same events, rallies and score on all 12 OpenTTGames videos
+  (parity tests). Nothing leaves the device.
+- **Tests:** 116 Python (`pytest`), 63 TypeScript (`cd live && npm test`).
+
+### Measured numbers (OpenTTGames, 120 fps)
+
+Automatic cutting, no labels used (`python -m tt_referee eval-auto`):
+
+| set | right winner | counting false cuts as errors |
+|---|---|---|
+| test_1..7 (held out, scored once) | **49 of 57 rallies (86.0%)**, 95% interval about 75-93% | **49 of 63 (77.8%)** |
+| game_1..5 (used for tuning) | 185 of 218 (84.9%) | 185 of 241 (76.8%) |
+
+"False cuts" are rallies the cutter made where there was none (2 extra cuts and 4 cuts at a let on test_1..7).
+Each one can put a wrong point on the board, so 49 of 63 is the fair number for a real match.
+
+### Public clip demo (2026-12-21)
+
+Clip: OpenTTGames `test_5`, seconds 5 to 40 (35 s, 4200 frames, 120 fps, 1920x1080). It went through the upload
+app like a user's video: no labels, no table box, net assumed in the middle of the picture.
+
+| | result |
+|---|---|
+| rallies found | 3 of 3, no extra cuts |
+| right winner | 2 of 3 |
+| score shown | 3-0 for left; the true score is 2-1 |
+| event timing | serves and bounces within 1-6 frames of the labels |
+| time | about 3.5 minutes for 35 s of video (GPU, about 20 frames/s, 6x slower than real time) |
+
+The wrong point: rally 2 (clip frames 1544-1744). The detector found a second bounce on the right 10 frames after
+the real one (frames 1682 and 1692). The judge read it as a double bounce and gave the point to left. In truth
+right hit the ball back at 1712 and won.
+
+Browser page on a 2.25 s clip of the first rally (270 frames, headless Chromium, WebGPU, table box given): it ran
+to the end in 49 s (about 5.5 frames/s), found the ball in 241 frames, found the rally and gave the right winner
+(right served, left won; score 1-0, call "love - one, right serves").
+
+Screenshots and a short recording are in `docs/demo/`. The clips are in `../tt-referee-data/opentt/`, not in git.
+
+**Licence:** OpenTTGames and its extended labels are CC BY-NC-SA 4.0: non-commercial use only, with credit, and
+anything made from them under the same licence. The demo pictures in `docs/demo/` show dataset frames, so they
+carry the same licence. Keep the demo non-commercial; if in doubt, keep it private.
+
+### Known limits (still wrong)
+
+- **Never run on own phone video yet.** On one real 30 fps clip the ball detector was off by about 60 px
+  (median). Film in 120 fps slow motion and give the filming rate.
+- **Net position:** without a table box the net is assumed in the middle of the picture. The upload app refuses
+  videos that are not 1920x1080.
+- **Failed serves give no point in automatic mode.** The judge follows ITTF Law 2.10.1.1 (a serve that is not
+  correct gives the receiver the point), but the cutter only starts a rally at a serve that bounces on both
+  sides. A serve into the net or off the table is never cut, so it is never scored.
+- **Lets:** a serve that touches the net and is otherwise correct is now a let, no point (ITTF Laws 2.9.1.1 and
+  2.5.4). The net touch is seen as the ball's low point at the net between the serve's two bounces. On
+  OpenTTGames this changed no number, so it has not yet been shown to catch a real let.
+- The change of ends at 5 points in a deciding game is not made (match length unknown).
+- The browser page runs at about 9 frames/s: recorded video works, the camera mode skips frames.
+
+### How to run
+
+```
+uv pip install -e .[dev,app,detect]
+uv run pytest                                  # 116 tests
+python -m tt_referee serve --port 8000         # upload app at http://127.0.0.1:8000
+cd live && npm ci && npm test && npx vite      # browser page: choose data/models/wasb.onnx and a video
+```
+
+The model (`data/models/wasb.xml`, `.bin`, `.onnx`) is not in git: train and export it as in
+"Training the WASB detector" below.
+
 ## Setup
 
 ```
@@ -379,4 +457,5 @@ temporary. Results remain in memory until the server stops.
   CVPR Workshops 2020. https://lab.osai.ai/
 - Extended OpenTTGames labels: arXiv 2512.19327, https://github.com/moamal01/table_tennis_data
 
-Both datasets are CC BY-NC-SA 4.0. No dataset files are kept in this repository.
+Both datasets are CC BY-NC-SA 4.0. No dataset files are kept in this repository, except the demo pictures in
+`docs/demo/` (frames of OpenTTGames test_5, same licence).
