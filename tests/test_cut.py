@@ -57,3 +57,14 @@ def test_let_serve_is_cut_and_scores_no_point():
     events.insert(1, Event(120, "net", "left", "touch"))
     (rally,) = cut.rallies(events)
     assert judge.rally_winner(rally) is None
+
+
+def test_serve_into_the_net_gives_the_receiver_the_point():
+    """ITTF Law 2.10.1.1: a serve that is not correct gives the receiver the point."""
+    events = ev(("hl", 85), ("bl", 100), ("hl", 400))
+    events.insert(2, Event(118, "net", "left", "touch"))
+    (rally,) = cut.rallies(events)
+    assert [(e.kind, e.side) for e in rally] == [("serve", "left"), ("bounce", "left"), ("net", "left")]
+    assert judge.rally_winner(rally) == "right"
+    assert cut.rallies([e for e in events if e.frame != 85]) == []  # no racket before the bounce: not a serve
+    assert cut.rallies([e for e in events if e.frame != 118]) == []  # the ball just stops: no clear evidence

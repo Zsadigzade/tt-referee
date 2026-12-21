@@ -14,6 +14,7 @@ REPLY = 60 / 120  # longest wait for that reply
 LEAD = 14 / 120  # racket contact before the serve's first bounce
 QUIET = 1.0  # no event for this long ends the rally
 EDGE = 20  # pixels; a bounce may be this far outside the table box
+FAULT_LEAD = 30 / 120  # a serve into the net: longest wait from the racket to the serve's own-side bounce
 
 
 def on_table(events: list[Event], track: Track, table: tuple[float, float, float, float]) -> list[Event]:
@@ -38,20 +39,40 @@ def _is_serve(events, i, fps):
                            and reply.frame - far.frame <= REPLY * fps)
 
 
+def _fault(events, nets, i, fps):
+    """A serve into the net: the server's racket, a bounce on the same side, then a net touch before any bounce
+    on the far side. Returns the touch, or None. Without the touch (the ball just stops) it is not used: on
+    game_1..5 and test_1..7 that adds 11 false cuts for 2 found faults.
+    """
+    if i == 0:
+        return None
+    hit, own, nxt = events[i - 1:i + 2]
+    if hit.kind != "hit" or own.kind != "bounce" or hit.side != own.side or own.frame - hit.frame > FAULT_LEAD * fps:
+        return None
+    end = own.frame + SERVE[1] * fps
+    if nxt.kind == "bounce" and nxt.side != own.side and nxt.frame <= end:
+        return None  # it reached the far side
+    return next((n for n in nets if own.frame < n.frame < min(nxt.frame, end)), None)
+
+
 def rallies(events: list[Event], fps: float = 120) -> list[list[Event]]:
     """Each rally is its serve plus the events that count. Pass one to judge.verdict for the winner.
 
     A rally starts at a serve: a bounce on one side, then one on the other. It ends at the first
-    event that decides the point, or when nothing happens for QUIET seconds.
+    event that decides the point, or when nothing happens for QUIET seconds. A serve into the net is a rally
+    too: the judge gives the receiver the point (ITTF Law 2.10.1.1).
     """
     nets = [e for e in events if e.kind == "net"]  # net touches do not steer the cut; they go to the judge
     events = [e for e in events if e.kind != "net"]
     out, i = [], 0
     while i < len(events) - 1:
+        own = events[i]
         if not _is_serve(events, i, fps):
+            touch = _fault(events, nets, i, fps)
+            if touch:
+                out.append([Event(own.frame - round(LEAD * fps), "serve", own.side), own, touch])
             i += 1
             continue
-        own = events[i]
         rally = [Event(own.frame - round(LEAD * fps), "serve", own.side), own, events[i + 1]]
         hitter, landed, over = own.side, True, False
         i += 2

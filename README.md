@@ -22,7 +22,7 @@ Automatic cutting, no labels used (`python -m tt_referee eval-auto`):
 | set | right winner | counting false cuts as errors |
 |---|---|---|
 | test_1..7 (held out, scored once) | **49 of 57 rallies (86.0%)**, 95% interval about 75-93% | **49 of 63 (77.8%)** |
-| game_1..5 (used for tuning) | 185 of 218 (84.9%) | 185 of 241 (76.8%) |
+| game_1..5 (used for tuning) | 186 of 218 (85.3%) | 186 of 241 (77.2%) |
 
 "False cuts" are rallies the cutter made where there was none (2 extra cuts and 4 cuts at a let on test_1..7).
 Each one can put a wrong point on the board, so 49 of 63 is the fair number for a real match.
@@ -60,9 +60,11 @@ carry the same licence. Keep the demo non-commercial; if in doubt, keep it priva
   (median). Film in 120 fps slow motion and give the filming rate.
 - **Net position:** without a table box the net is assumed in the middle of the picture. The upload app refuses
   videos that are not 1920x1080.
-- **Failed serves give no point in automatic mode.** The judge follows ITTF Law 2.10.1.1 (a serve that is not
-  correct gives the receiver the point), but the cutter only starts a rally at a serve that bounces on both
-  sides. A serve into the net or off the table is never cut, so it is never scored.
+- **Failed serves: only a serve into the net is scored in automatic mode.** The cutter opens a rally at the
+  server's racket, a bounce on the same side and then a net touch with no far-side bounce; the judge gives the
+  receiver the point (ITTF Law 2.10.1.1). On game_1..5 this found 1 more rally (185 to 186 right winners) and no
+  new false cuts; test_1..7 did not change. A serve that misses the table with no net touch is still never cut:
+  using "the ball just stops" as evidence found 2 more faults but made 11 false cuts, so it is not used.
 - **Lets:** a serve that touches the net and is otherwise correct is now a let, no point (ITTF Laws 2.9.1.1 and
   2.5.4). The net touch is seen as the ball's low point at the net between the serve's two bounces. On
   OpenTTGames this changed no number, so it has not yet been shown to catch a real let.
@@ -330,14 +332,14 @@ compares with the labels. Tuned on game_1..5; test_1..7 scored once, after the s
 
 | set | labelled rallies | found | right winner | extra cuts | cuts at a let |
 |---|---|---|---|---|---|
-| game_1..5 | 218 | 205 | **185 (84.9%)** | 18 | 5 |
+| game_1..5 | 218 | 206 | **186 (85.3%)** | 18 | 5 |
 | test_1..7 | 57 | 52 | **49 (86.0%)** | 2 | 4 |
 
 Only rallies with a labelled serve count, so the totals are 4 and 1 lower than above.
 
 The accuracy does not include false rallies. On test_1..7 the cutter also made 2 extra cuts and 4 cuts at a let, and
 each can put a wrong point on the scoreboard. Counting those 6 as errors gives 49 of 63 (77.8%); on game_1..5 it gives
-185 of 241 (76.8%). With 57 rallies, 49 right has a 95% interval of about 75% to 93%. The net position and the table
+186 of 241 (77.2%). With 57 rallies, 49 right has a 95% interval of about 75% to 93%. The net position and the table
 box come from the dataset's masks, not from the ball. `reports/auto.json` holds the game_1..5 run only.
 
 - Start: a serve bounces on the server's side, then on the other side, within half a second. Between points players

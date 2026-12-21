@@ -11,6 +11,7 @@ const REPLY = 60 / 120; // longest wait for that reply
 const LEAD = 14 / 120; // racket contact before the serve's first bounce
 const QUIET = 1.0; // no event for this long ends the rally
 const EDGE = 20; // pixels; a bounce may be this far outside the table box
+const FAULT_LEAD = 30 / 120; // a serve into the net: longest wait from the racket to the serve's own-side bounce
 const SETTLE = 12; // frames after which fromTrack no longer changes an event (look + smoothing + longest gap)
 
 /** Drop bounces outside the table box: the ball hit the floor. */
@@ -35,6 +36,17 @@ function isServe(events: Event[], i: number, fps: number): boolean {
                          && reply.frame - far.frame <= REPLY * fps);
 }
 
+/** A serve into the net: racket, bounce on the same side, then a net touch before any far-side bounce. */
+function fault(events: Event[], nets: Event[], i: number, fps: number): Event | undefined {
+  if (i === 0) return undefined;
+  const [hit, own, nxt] = events.slice(i - 1, i + 2);
+  if (hit.kind !== "hit" || own.kind !== "bounce" || hit.side !== own.side
+      || own.frame - hit.frame > FAULT_LEAD * fps) return undefined;
+  const end = own.frame + SERVE[1] * fps;
+  if (nxt.kind === "bounce" && nxt.side !== own.side && nxt.frame <= end) return undefined; // it reached the far side
+  return nets.find((n) => own.frame < n.frame && n.frame < Math.min(nxt.frame, end));
+}
+
 /** `over`: an event decided the point. `last`: frame of the last event looked at, counted or not. */
 export interface Cut { events: Event[]; over: boolean; last: number }
 
@@ -45,8 +57,14 @@ export function rallies(all: Event[], fps = 120): Cut[] {
   const out: Cut[] = [];
   let i = 0;
   while (i < events.length - 1) {
-    if (!isServe(events, i, fps)) { i++; continue; }
     const own = events[i];
+    if (!isServe(events, i, fps)) {
+      const touch = fault(events, nets, i, fps); // ITTF Law 2.10.1.1: the receiver scores
+      if (touch) out.push({ events: [{ frame: own.frame - pyRound(LEAD * fps), kind: "serve", side: own.side }, own, touch],
+                            over: true, last: events[i + 1].frame });
+      i++;
+      continue;
+    }
     const rally: Event[] = [{ frame: own.frame - pyRound(LEAD * fps), kind: "serve", side: own.side }, own, events[i + 1]];
     let hitter = own.side as Side, landed = true, over = false;
     i += 2;

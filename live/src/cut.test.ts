@@ -10,6 +10,15 @@ const cuts = (events: Event[], fps?: number) => rallies(events, fps).map((r) => 
 const winners = (events: Event[]) => cuts(events).map((r) => verdict(r)[0]);
 
 describe("cut (synthetic)", () => {
+  it("a serve into the net gives the receiver the point (ITTF Law 2.10.1.1)", () => {
+    const events = ev(["hl", 85], ["bl", 100], ["hl", 400]);
+    events.splice(2, 0, { frame: 118, kind: "net", side: "left", detail: "touch" });
+    const found = cuts(events);
+    expect(found.map((r) => r.map((e) => [e.kind, e.side]))).toEqual([[["serve", "left"], ["bounce", "left"], ["net", "left"]]]);
+    expect(verdict(found[0])[0]).toBe("right");
+    expect(cuts(events.filter((e) => e.frame !== 85))).toEqual([]); // no racket before the bounce: not a serve
+    expect(cuts(events.filter((e) => e.frame !== 118))).toEqual([]); // the ball just stops: no clear evidence
+  });
   it("a let serve is cut and scores no point", () => {
     const events = ev(["bl", 100], ["br", 145]);
     events.splice(1, 0, { frame: 120, kind: "net", side: "left", detail: "touch" });
