@@ -79,14 +79,12 @@ def from_track(track: Track, net_x: float, fps: float = 120) -> list[Event]:
                     continue
                 kind = "hit"
             elif ys[i-1] < y >= ys[i+1] and y - max(ys[i-step], ys[i+step]) >= MIN_MOVE:
-                if abs(x - net_x) < NET_CORD:
-                    continue
-                kind = "bounce"
+                kind = "net" if abs(x - net_x) < NET_CORD else "bounce"  # a low point at the net: it touched
             else:
                 continue
             # Net crossings are ignored by the rally judge.
             if kind in last and i - last[kind] < fps * DEBOUNCE:
                 continue
             last[kind] = i
-            events.append(Event(start + i, kind, "left" if x < net_x else "right"))
+            events.append(Event(start + i, kind, "left" if x < net_x else "right", "touch" if kind == "net" else ""))
     return sorted(events, key=lambda e: e.frame)

@@ -44,6 +44,8 @@ def rallies(events: list[Event], fps: float = 120) -> list[list[Event]]:
     A rally starts at a serve: a bounce on one side, then one on the other. It ends at the first
     event that decides the point, or when nothing happens for QUIET seconds.
     """
+    nets = [e for e in events if e.kind == "net"]  # net touches do not steer the cut; they go to the judge
+    events = [e for e in events if e.kind != "net"]
     out, i = [], 0
     while i < len(events) - 1:
         if not _is_serve(events, i, fps):
@@ -71,5 +73,6 @@ def rallies(events: list[Event], fps: float = 120) -> list[list[Event]]:
             else:
                 landed = True
             rally.append(e)
-        out.append(rally)
+        out.append(sorted(rally + [n for n in nets if rally[1].frame < n.frame < rally[-1].frame],
+                          key=lambda e: e.frame))
     return out

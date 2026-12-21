@@ -50,3 +50,10 @@ def test_floor_bounces_are_dropped():
     kept = cut.on_table(events, track, (400, 400, 1500, 600))
     assert [e.frame for e in kept] == [10, 60, 80]  # 60 is judged by the nearest detection; hits always stay
     assert cut.on_table(events, track, FAR) == events
+
+
+def test_let_serve_is_cut_and_scores_no_point():
+    events = ev(("bl", 100), ("br", 145))
+    events.insert(1, Event(120, "net", "left", "touch"))
+    (rally,) = cut.rallies(events)
+    assert judge.rally_winner(rally) is None

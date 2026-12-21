@@ -59,10 +59,10 @@ def test_events_of_crossing_paths_are_in_frame_order():
     assert [e.kind for e in from_track({**far, **near}, 960)] == ["hit", "bounce"]
 
 
-def test_net_cord_is_not_a_bounce():
+def test_net_cord_is_a_net_touch_not_a_bounce():
     from tt_referee.events import from_track
 
-    assert from_track(track("bounce"), 705) == []
+    assert [(e.kind, e.detail) for e in from_track(track("bounce"), 705)] == [("net", "touch")]
     assert [e.kind for e in from_track(track("bounce"), 730)] == ["bounce"]
 
 

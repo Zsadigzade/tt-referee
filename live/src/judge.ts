@@ -91,13 +91,12 @@ export function fromTrack(track: Track, netX: number, fps = 120): Event[] {
         if (!((xs[i - 1] < x && x >= xs[i + 1]) || (xs[i - 1] > x && x <= xs[i + 1]))) continue;
         kind = "hit";
       } else if (ys[i - 1] < y && y >= ys[i + 1] && y - Math.max(ys[i - step], ys[i + step]) >= MIN_MOVE) {
-        if (Math.abs(x - netX) < NET_CORD) continue;
-        kind = "bounce";
+        kind = Math.abs(x - netX) < NET_CORD ? "net" : "bounce"; // a low point at the net: it touched
       } else continue;
       const prev = last[kind];
       if (prev !== undefined && i - prev < fps * DEBOUNCE) continue;
       last[kind] = i;
-      events.push({ frame: start + i, kind, side: x < netX ? "left" : "right" });
+      events.push({ frame: start + i, kind, side: x < netX ? "left" : "right", ...(kind === "net" && { detail: "touch" }) });
     }
   }
   return events.sort((a, b) => a.frame - b.frame);
@@ -131,9 +130,23 @@ export function inferHits(events: Event[]): Event[] {
   return out;
 }
 
+/** ITTF Statutes 2026, Law 2.9.1.1: a serve that touches the net, if otherwise correct, is a let (2.5.4: no point). */
+function isLet(events: Event[]): boolean {
+  const serve = events.findIndex((e) => e.kind === "serve");
+  if (serve < 0) return false;
+  const path: Event[] = [];
+  for (const e of events.slice(serve + 1)) {
+    if (e.kind === "hit") break;
+    if (e.kind === "bounce" || (e.kind === "net" && e.detail === "touch")) path.push(e);
+  }
+  const side = events[serve].side;
+  return path.slice(0, 3).map((e) => e.kind).join() === "bounce,net,bounce"
+    && side !== null && path[0].side === side && path[2].side === other(side);
+}
+
 function winner(events: Event[]): Side | null {
   const hits = events.flatMap((e, i) => (e.kind === "hit" || e.kind === "serve" ? [i] : []));
-  if (!hits.length) return null;
+  if (!hits.length || isLet(events)) return null;
   const lastI = hits[hits.length - 1], last = events[lastI];
   if (last.side === null) return null;
   const sides = events.slice(lastI + 1).filter((e) => e.kind === "bounce").map((e) => e.side);

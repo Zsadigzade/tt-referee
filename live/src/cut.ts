@@ -39,7 +39,9 @@ function isServe(events: Event[], i: number, fps: number): boolean {
 export interface Cut { events: Event[]; over: boolean; last: number }
 
 /** Each rally is its serve plus the events that count; it ends at the deciding event or after QUIET seconds. */
-export function rallies(events: Event[], fps = 120): Cut[] {
+export function rallies(all: Event[], fps = 120): Cut[] {
+  const nets = all.filter((e) => e.kind === "net"); // net touches do not steer the cut; they go to the judge
+  const events = all.filter((e) => e.kind !== "net");
   const out: Cut[] = [];
   let i = 0;
   while (i < events.length - 1) {
@@ -61,7 +63,8 @@ export function rallies(events: Event[], fps = 120): Cut[] {
       else landed = true;
       rally.push(e);
     }
-    out.push({ events: rally, over, last: events[i - 1].frame });
+    const touches = nets.filter((n) => rally[1].frame < n.frame && n.frame < rally[rally.length - 1].frame);
+    out.push({ events: [...rally, ...touches].sort((a, b) => a.frame - b.frame), over, last: events[i - 1].frame });
   }
   return out;
 }

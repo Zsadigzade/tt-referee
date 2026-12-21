@@ -94,3 +94,24 @@ def test_bounces_after_the_serve_pair_still_infer_a_hit():
 def test_unknown_side_in_a_bounce_pair_infers_nothing():
     events = [Event(10, "hit", "left"), Event(20, "bounce", "right"), Event(30, "bounce", None)]
     assert rally_winner(events) == "left"
+
+
+# ITTF Statutes 2026, Laws 2.9.1.1 (a service that touches the net assembly, and is otherwise correct, is a let),
+# 2.5.4 (a let is a rally whose result is not scored) and 2.10.1.1 (unless the rally is a let, the receiver
+# scores when the server fails to make a correct service).
+def test_let_serve_scores_no_point():
+    touch = Event(25, "net", None, "touch")
+    events = ev(("serve", "right"), ("bounce", "right"), ("bounce", "left"))
+    assert rally_winner(events + [touch]) is None
+    returned = events + [touch, Event(40, "hit", "left"), Event(50, "bounce", "left")]
+    assert rally_winner(returned) is None  # still a let when the receiver plays it
+
+
+def test_serve_that_touches_the_net_and_falls_short_is_a_fault():
+    events = ev(("serve", "right"), ("bounce", "right")) + [Event(25, "net", None, "touch")]
+    assert rally_winner(events) == "left"
+
+
+def test_net_touch_after_the_serve_keeps_the_rally_live():
+    events = ev(("serve", "right"), ("bounce", "right"), ("bounce", "left"), ("hit", "left"), ("bounce", "right"))
+    assert rally_winner(events + [Event(45, "net", None, "touch")]) == "left"

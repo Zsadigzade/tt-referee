@@ -31,7 +31,7 @@ def _infer_hits(events: list[Event]) -> list[Event]:
 
 
 def rally_winner(events: Sequence[Event]) -> str | None:
-    """The last hitter wins iff their last shot landed legally; None = unjudgeable.
+    """The last hitter wins iff their last shot landed legally; None = unjudgeable or a let (no point).
 
     Legal: the first bounce after the hit is on the opponent's side. For a serve that is the
     last hit: own side first, then opponent side. Markup `net` events (ball crossing) are ignored.
@@ -46,9 +46,26 @@ def verdict(events: Sequence[Event]) -> tuple[str | None, list[Event]]:
     return _winner(evidence), evidence
 
 
+def _is_let(events: list[Event]) -> bool:
+    """ITTF Statutes 2026, Law 2.9.1.1: a service that touches the net assembly, if otherwise correct, is a let.
+    Law 2.5.4: a let is not scored. A serve that touches the net and is not correct stays a fault (Law 2.10.1.1)."""
+    serve = next((i for i, e in enumerate(events) if e.kind == "serve"), None)
+    if serve is None:
+        return False
+    path = []
+    for e in events[serve + 1:]:
+        if e.kind == "hit":
+            break
+        if e.kind == "bounce" or (e.kind == "net" and e.detail == "touch"):
+            path.append(e)
+    side = events[serve].side
+    return ([e.kind for e in path[:3]] == ["bounce", "net", "bounce"]
+            and side is not None and (path[0].side, path[2].side) == (side, _other(side)))
+
+
 def _winner(events: list[Event]) -> str | None:
     hits = [i for i, e in enumerate(events) if e.kind in ("hit", "serve")]
-    if not hits:
+    if not hits or _is_let(events):
         return None
     last = events[hits[-1]]
     if last.side is None:

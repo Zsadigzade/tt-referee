@@ -50,6 +50,21 @@ describe("judge (synthetic)", () => {
   it("serve: own side, then far side, then no return -> server wins", () => {
     expect(verdict([ev(0, "serve", "left"), ev(20, "bounce", "left"), ev(40, "bounce", "right")])[0]).toBe("left");
   });
+  // ITTF Statutes 2026: Law 2.9.1.1 (a serve touching the net, otherwise correct, is a let), 2.5.4 (a let is not
+  // scored), 2.10.1.1 (otherwise the receiver scores when the serve is not correct). Same cases as tests/test_judge.py.
+  const touch: Event = { frame: 25, kind: "net", side: null, detail: "touch" };
+  it("a let serve scores no point, even when the receiver plays it", () => {
+    const serve = [ev(10, "serve", "right"), ev(20, "bounce", "right"), touch, ev(30, "bounce", "left")];
+    expect(verdict(serve)[0]).toBeNull();
+    expect(verdict([...serve, ev(40, "hit", "left"), ev(50, "bounce", "left")])[0]).toBeNull();
+  });
+  it("a serve that touches the net and falls short is a fault", () => {
+    expect(verdict([ev(10, "serve", "right"), ev(20, "bounce", "right"), touch])[0]).toBe("left");
+  });
+  it("a net touch after the serve keeps the rally live", () => {
+    expect(verdict([ev(10, "serve", "right"), ev(20, "bounce", "right"), ev(30, "bounce", "left"),
+                    ev(40, "hit", "left"), { ...touch, frame: 45 }, ev(50, "bounce", "right")])[0]).toBe("left");
+  });
   it("serve straight to the far side is a fault", () => {
     expect(verdict([ev(0, "serve", "left"), ev(40, "bounce", "right")])[0]).toBe("right");
   });

@@ -10,6 +10,11 @@ const cuts = (events: Event[], fps?: number) => rallies(events, fps).map((r) => 
 const winners = (events: Event[]) => cuts(events).map((r) => verdict(r)[0]);
 
 describe("cut (synthetic)", () => {
+  it("a let serve is cut and scores no point", () => {
+    const events = ev(["bl", 100], ["br", 145]);
+    events.splice(1, 0, { frame: 120, kind: "net", side: "left", detail: "touch" });
+    expect(winners(events)).toEqual([null]);
+  });
   it("a serve starts a rally and silence ends it", () => {
     const [first, second] = cuts(ev(["bl", 100], ["br", 145], ["hr", 170], ["bl", 215],
                                     ["br", 900], ["bl", 945], ["hl", 965]));
