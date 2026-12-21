@@ -1,0 +1,22 @@
+{
+  "name": "tt-referee-live",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run --pool=threads --maxWorkers=1",
+    "agreement": "node --experimental-strip-types scripts/agreement.ts"
+  },
+  "dependencies": {
+    "onnxruntime-web": "1.31.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "onnxruntime-node": "1.31.1",
+    "typescript": "5.9.3",
+    "vite": "8.0.14",
+    "vitest": "4.1.5"
+  }
+}

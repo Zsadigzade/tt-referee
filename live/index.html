@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live score · TT Referee</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+    body { max-width: 60rem; margin: 0 auto; padding: 1rem; }
+    fieldset { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; border: 0; padding: 0; margin: 0; }
+    label { display: grid; gap: .25rem; }
+    input, button { font: inherit; min-height: 2.75rem; }
+    #board { display: flex; justify-content: center; gap: 1.5rem; align-items: baseline; }
+    #points { font-size: clamp(3rem, 15vw, 7rem); line-height: 1.1; font-variant-numeric: tabular-nums; }
+    #stage { position: relative; touch-action: none; cursor: crosshair; margin: 1rem 0; }
+    video { display: block; width: 100%; background: #000; min-height: 8rem; }
+    #box { position: absolute; border: 2px solid #ff0; outline: 1px solid #000; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Live score</h1>
+    <fieldset id="setup">
+      <label>Detector model (.onnx)<input id="model" type="file" accept=".onnx"></label>
+      <label>Video file<input id="file" type="file" accept="video/*"></label>
+      <button id="camera" type="button">Use camera</button>
+      <label>Frames per second<input id="fps" type="number" min="25" max="240" step="any" value="30"></label>
+    </fieldset>
+    <label>Table box: left, top, right, bottom in video pixels (or drag it on the picture)
+      <input id="table" inputmode="numeric" placeholder="none: net mid-picture, floor bounces count"></label>
+    <p><button id="run" type="button">Start</button></p>
+    <p id="status" role="status">Choose the model and a video or the camera. Nothing leaves this device.</p>
+    <div id="board"><strong>Left</strong><b id="points">0 – 0</b><strong>Right</strong></div>
+    <p id="call" role="status"></p>
+    <div id="stage"><video muted playsinline aria-label="Match picture"></video><div id="box" hidden></div></div>
+    <h2>Points</h2>
+    <ol id="rallies"></ol>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
