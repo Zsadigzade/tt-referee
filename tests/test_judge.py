@@ -115,3 +115,9 @@ def test_serve_that_touches_the_net_and_falls_short_is_a_fault():
 def test_net_touch_after_the_serve_keeps_the_rally_live():
     events = ev(("serve", "right"), ("bounce", "right"), ("bounce", "left"), ("hit", "left"), ("bounce", "right"))
     assert rally_winner(events + [Event(45, "net", None, "touch")]) == "left"
+
+
+def test_let_serve_that_touches_the_net_twice_scores_no_point():
+    events = ev(("serve", "right"), ("bounce", "right"), ("bounce", "left"))
+    touches = [Event(23, "net", None, "touch"), Event(27, "net", None, "touch")]  # rolled on the net cord
+    assert rally_winner(events + touches) is None

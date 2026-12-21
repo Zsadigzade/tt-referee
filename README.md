@@ -13,7 +13,7 @@ OpenTTGames dataset, before any own filming.
 - **Browser page** (`live/`): the same cutter, judge and score in TypeScript; the model runs in the browser
   (onnxruntime-web). Python and the page give the same events, rallies and score on all 12 OpenTTGames videos
   (parity tests). Nothing leaves the device.
-- **Tests:** 116 Python (`pytest`), 63 TypeScript (`cd live && npm test`).
+- **Tests:** 117 Python (`pytest`), 64 TypeScript (`cd live && npm test`).
 
 ### Measured numbers (OpenTTGames, 120 fps)
 
@@ -73,7 +73,7 @@ carry the same licence. Keep the demo non-commercial; if in doubt, keep it priva
 
 ```
 uv pip install -e .[dev,app,detect]
-uv run pytest                                  # 116 tests
+uv run pytest                                  # 117 tests
 python -m tt_referee serve --port 8000         # upload app at http://127.0.0.1:8000
 cd live && npm ci && npm test && npx vite      # browser page: choose data/models/wasb.onnx and a video
 ```

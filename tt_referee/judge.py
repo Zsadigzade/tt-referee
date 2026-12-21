@@ -56,8 +56,8 @@ def _is_let(events: list[Event]) -> bool:
     for e in events[serve + 1:]:
         if e.kind == "hit":
             break
-        if e.kind == "bounce" or (e.kind == "net" and e.detail == "touch"):
-            path.append(e)
+        if e.kind == "bounce" or (e.kind == "net" and e.detail == "touch" and not (path and path[-1].kind == "net")):
+            path.append(e)  # touches in a row (the ball rolled on the net cord) count once
     side = events[serve].side
     return ([e.kind for e in path[:3]] == ["bounce", "net", "bounce"]
             and side is not None and (path[0].side, path[2].side) == (side, _other(side)))

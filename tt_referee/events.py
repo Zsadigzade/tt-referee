@@ -82,7 +82,6 @@ def from_track(track: Track, net_x: float, fps: float = 120) -> list[Event]:
                 kind = "net" if abs(x - net_x) < NET_CORD else "bounce"  # a low point at the net: it touched
             else:
                 continue
-            # Net crossings are ignored by the rally judge.
             if kind in last and i - last[kind] < fps * DEBOUNCE:
                 continue
             last[kind] = i

@@ -58,6 +58,10 @@ describe("judge (synthetic)", () => {
     expect(verdict(serve)[0]).toBeNull();
     expect(verdict([...serve, ev(40, "hit", "left"), ev(50, "bounce", "left")])[0]).toBeNull();
   });
+  it("a let serve that touches the net twice scores no point", () => {
+    expect(verdict([ev(10, "serve", "right"), ev(20, "bounce", "right"), { ...touch, frame: 23 },
+                    { ...touch, frame: 27 }, ev(30, "bounce", "left")])[0]).toBeNull();
+  });
   it("a serve that touches the net and falls short is a fault", () => {
     expect(verdict([ev(10, "serve", "right"), ev(20, "bounce", "right"), touch])[0]).toBe("left");
   });

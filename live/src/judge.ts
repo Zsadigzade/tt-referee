@@ -137,7 +137,8 @@ function isLet(events: Event[]): boolean {
   const path: Event[] = [];
   for (const e of events.slice(serve + 1)) {
     if (e.kind === "hit") break;
-    if (e.kind === "bounce" || (e.kind === "net" && e.detail === "touch")) path.push(e);
+    // touches in a row (the ball rolled on the net cord) count once
+    if (e.kind === "bounce" || (e.kind === "net" && e.detail === "touch" && path.at(-1)?.kind !== "net")) path.push(e);
   }
   const side = events[serve].side;
   return path.slice(0, 3).map((e) => e.kind).join() === "bounce,net,bounce"
